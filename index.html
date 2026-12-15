@@ -240,6 +240,7 @@ button{cursor:pointer}
     <li><span class="dot" style="background:var(--sea)"></span><span><a href="https://www.weathersa.co.za/" style="color:var(--ink)">SA Weather Service</a>: marine forecasts and official warnings.</span></li>
   </ul>
 </section>
+<p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
@@ -295,6 +296,8 @@ button{cursor:pointer}
       <label>Longitude<input id="fLon" type="number" step="any" inputmode="decimal"></label>
     </div>
     <div class="hint">Or paste the numbers from Google Maps (long-press a spot there).</div>
+    <label>Tide correction: today's high tide from the official tide table<input id="fTide" type="time"></label>
+    <div class="hint">Optional. Look up today's high tide for the nearest port (SA Navy tide tables) and enter it once; the app shifts its tide times to match your spot. Leave empty for no correction.</div>
     <label>How far you can see on a really clear day here (m)<input id="fBase" type="number" min="2" max="30" step="0.5" value="8"></label>
     <div class="hint">A guess is fine; your dive logs fine-tune it.</div>
   </details>
@@ -405,6 +408,7 @@ function build(pack){
   });
   if(!H.length||H.every(h=>h.wave==null)){showError('No sea data at this exact point. Tap ⚙ and move the pin a little further out over the water.');return}
   ['wave','wdir','per','swH','swP','swD','wwH','sst','sl','wind','gust','windDir','pres','cur','curDir'].forEach(k=>{if(H.every(h=>h[k]==null))return;let last=null;H.forEach(h=>{if(h[k]==null)h[k]=last;else last=h[k]});let nx=null;for(let i=H.length-1;i>=0;i--){if(H[i][k]==null)H[i][k]=nx;else nx=H[i][k]}});
+  {const off=Math.round((s.tideOff||0)/60);if(off){const sl=H.map(h=>h.sl);H.forEach((h,i)=>{const j=i-off;h.sl=j>=0&&j<sl.length?sl[j]:null});}}
   const expo=d=>d==null?.6:Math.max(.15,(1+Math.cos(angDiff(d,face)*Math.PI/180))/2);
   H.forEach(h=>{
     h.on=Math.cos(angDiff(h.windDir??0,face)*Math.PI/180);
@@ -471,7 +475,8 @@ function build(pack){
     const lvl=c>=.7?'High':c>=.45?'Medium':'Low';
     const agree=Math.max(ws,wi)<.3?'the forecast models agree':Math.max(ws,wi)<.6?'the forecast models differ a bit':'the forecast models disagree';
     conf[d]={lvl,why:(nm<2&&nmw<2?'only one forecast model available':agree)+(di>=4?', and it is several days away':'')}});
-  data={H,days,highs,lows,now,cal,conf,at:pack.at,todayKey,waveModels:[...waveModels],windModels:[...windModels]};
+  const grid=(r)=>r&&r.latitude!=null?{lat:r.latitude,lon:r.longitude}:null;
+  data={grid:{sea:grid(mo)||grid(mw),wx:grid(wb)},H,days,highs,lows,now,cal,conf,at:pack.at,todayKey,waveModels:[...waveModels],windModels:[...windModels]};
   if(!dayKey||!days.includes(dayKey))dayKey=days[0];
   render();
 }
@@ -601,8 +606,9 @@ function render(){
   const hs=data.H.filter(h=>h.day===dayKey);
   const h=b?b.mid:hs[Math.floor(hs.length/2)];
   const onTxt=h.on>.3?'blowing onto the shore':h.on<-.3?'blowing off the shore':'blowing along the shore';
-  const nextHi=data.highs.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t));
-  const nextLo=data.lows.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t));
+  const tRes=((s.tideOff||0)-Math.round((s.tideOff||0)/60)*60)*6e4;
+  const nextHi=data.highs.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t+tRes));
+  const nextLo=data.lows.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t+tRes));
   const tideDir=(()=>{const i=data.H.indexOf(h);if(h.sl==null||!data.H[i+1])return '';return data.H[i+1].sl>h.sl?'rising':'falling'})();
   const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
   const fStars=clamp(Math.round(h.fish/20),1,5);
@@ -706,6 +712,10 @@ function render(){
   const goDay=data.days.find(d=>{const x=best(d,'dive');return x&&x.avg>=65});
   if(al&&goDay){const x=best(goDay,'dive');$('alertBanner').style.display='block';$('alertBanner').textContent=`Alert: ${dayLabel(goDay)} looks GO for diving, ${hm(x.s.t)}–${hm(x.e.t+3600e3)}`}else $('alertBanner').style.display='none';
   const nm=a=>[...new Set(a.map(x=>MODEL_NAMES[x]))].join(', ');
+  const km=(a,b)=>{if(!a)return null;const R=6371,dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lon-a.lon)*Math.PI/180;const x=Math.sin(dl/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+  const ks=km(data.grid.sea,{lat:+s.lat,lon:+s.lon}),kw=km(data.grid.wx,{lat:+s.lat,lon:+s.lon});
+  $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face} · ${BOTTOM_NAME[s.bottom||'mix']}`;
+  $('gridNote').textContent=`All numbers are for this spot. Sea data (waves, tide, current, water temperature) comes from the nearest sea forecast point${ks!=null?`, ${ks.toFixed(1)} km from your pin`:''}; wind and rain from ${kw!=null?`${kw.toFixed(1)} km away`:'your pin'}.${s.tideOff?` Tide times corrected by ${s.tideOff>0?'+':''}${s.tideOff} min to match the official tide table.`:' Tide times are not corrected yet: add today\'s official high tide in ⚙ → More settings.'}`;
   $('foot').textContent=`Updated ${ago(data.at)}. Waves: average of ${data.waveModels.length} forecast models (${nm(data.waveModels)}). Wind: average of ${data.windModels.length} models (${nm(data.windModels)}). Rain, pressure, water temperature, current and tide: Open-Meteo. All data via Open-Meteo. Visibility and fish chances are estimates worked out from this data. Tides are rough near the coast, so use official tide tables. Always look at the water yourself and never dive alone.`;
 }
 let charts=[];
@@ -805,7 +815,7 @@ $('logBtn').onclick=()=>{
 $('fFace').innerHTML=DIRS.map(d=>`<option>${d}</option>`).join('');
 function openDlg(sp,at){editing=sp;$('dlgTitle').textContent=sp?'Spot settings':'Add a spot';$('fName').value=sp?sp.name:'';
   const c=at||(sp?{lat:sp.lat,lon:sp.lon}:{lat:spot().lat,lon:spot().lon});
-  $('fLat').value=(+c.lat).toFixed(5);$('fLon').value=(+c.lon).toFixed(5);setFace(sp?sp.face:'S');setBott(sp?.bottom||'mix');$('fBase').value=sp?sp.base:8;
+  $('fLat').value=(+c.lat).toFixed(5);$('fLon').value=(+c.lon).toFixed(5);setFace(sp?sp.face:'S');setBott(sp?.bottom||'mix');$('fBase').value=sp?sp.base:8;$('fTide').value='';
   $('fSearch').value='';$('srchRes').innerHTML='';
   $('delBtn').style.display=sp&&spots.length>1?'block':'none';$('dlgMsg').textContent='';$('dlg').classList.add('open');pickMap(c.lat,c.lon,!!(sp||at))}
 $('addBtn').onclick=()=>openDlg(null);
@@ -817,7 +827,9 @@ $('geoBtn').onclick=()=>{if(!navigator.geolocation){$('dlgMsg').textContent='Loc
 $('saveBtn').onclick=()=>{
   const name=$('fName').value.trim()||('Spot '+(spots.length+1)),lat=parseFloat($('fLat').value),lon=parseFloat($('fLon').value);
   if(!(lat>=-90&&lat<=90&&lon>=-180&&lon<=180)){$('dlgMsg').textContent='Move the map to your spot first.';return}
-  const rec={name,lat,lon,face:$('fFace').value,bottom:$('bott').dataset.v||'mix',base:clamp(parseFloat($('fBase').value)||8,2,30)};
+  const tv=$('fTide').value;let tideOff=editing?.tideOff||0;
+  if(tv&&data&&editing&&editing.id===sel){const [th,tm]=tv.split(':').map(Number);const tT=wall(data.todayKey+'T00:00')+(th*60+tm)*6e4;const hi=data.highs.map(i=>data.H[i].t-(editing.tideOff||0)*6e4);if(hi.length){const near=hi.reduce((a,b)=>Math.abs(b-tT)<Math.abs(a-tT)?b:a);tideOff=Math.round((tT-near)/6e4);if(Math.abs(tideOff)>180)tideOff=0}}
+  const rec={name,lat,lon,tideOff,face:$('fFace').value,bottom:$('bott').dataset.v||'mix',base:clamp(parseFloat($('fBase').value)||8,2,30)};
   if(editing){Object.assign(editing,rec)}else{const id='s'+Date.now();spots.push({id,...rec});sel=id}
   store.set('spots',spots);store.set('sel',sel);$('dlg').classList.remove('open');data=null;dayKey=null;render();load();
 };
