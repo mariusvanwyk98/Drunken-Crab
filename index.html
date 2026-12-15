@@ -463,6 +463,9 @@ function build(pack){
     h.crayOpen=crayOpen(h.day)&&h.hr>=8&&h.hr<16;
     h.cray=h.crayOpen?Math.round(100*h._csc*(.6+.4*cT)**.3*(h.cParts.current!=null?(.5+.5*h.cParts.current)**.5:1)):0;
   });
+  // rod fishing score = best of the fish that typically live at THIS spot (region + bottom), open season only
+  {const fishSp=SPECIES.filter(x=>x.tab==='fish').map(sp=>({sp,fit:spotFit(sp,s)})).filter(x=>!x.fit.hide&&!x.fit.none&&x.fit.f>0);
+   if(fishSp.length)H.forEach(h=>{let bst=0,who=null;fishSp.forEach(({sp,fit})=>{if(sp.closed&&sp.closed(h.md))return;const v=sp.f(h).s*fit.f;if(v>bst){bst=v;who=sp.name}});h.fishGen=h.fish;h.fish=Math.round(100*bst);h.fishWho=who})}
   const todayKey=new Date(now).toISOString().slice(0,10);
   const days=[...new Set(H.map(h=>h.day))].filter(d=>d>=todayKey).slice(0,7);
   // confidence per day: model agreement + how far ahead
@@ -620,7 +623,7 @@ function render(){
     const parts=kind==='dive'?h.dParts:kind==='cray'?h.cParts:h.fParts;const lim=Object.entries(parts).sort((a,c)=>a[1]-c[1])[0];
     const seg=data.H.filter(x=>x.day===dayKey&&x.t>=b.s.t&&x.t<=b.e.t);
     const limVal={swell:`${h.he.toFixed(1)} m waves at the spot (up to ${Math.max(...seg.map(x=>x.he)).toFixed(1)} m)`,wind:`${Math.round(h.wind)} km/h (bursts to ${Math.round(Math.max(...seg.map(x=>x.gust)))})`,visibility:`only ~${h.vis.toFixed(1)} m visibility`,current:h.cur!=null?`${h.cur.toFixed(1)} m/s`:'',safety:`${h.he.toFixed(1)} m waves`,tide:kind==='cray'?'high tide makes the gullies deeper':'little water movement',light:'middle of the day',pressure:'pressure rising'}[lim[0]];
-    $('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:'')+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;
+    if(kind==='fish'&&h.fishWho){const sp=SPECIES.find(x=>x.name===h.fishWho&&x.tab==='fish');$('vLimit').textContent=`Best bet here: ${h.fishWho} · ${sp?sp.f(h).w[0]:''}`}else{$('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:(h.fishWho?`Best bet: ${h.fishWho} · `:''))+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;}
   }else{$('vTime').textContent=kind==='cray'?'Not an open day':'No daylight window';$('vLimit').textContent=kind==='cray'?(nextCray(dayKey)?'Next open crayfish day: '+dayLabel(nextCray(dayKey))+', 08:00–16:00':'No more open days this season.'):''}
   // best of week
   let bw=null;data.days.forEach(d=>{const x=best(d,kind);if(x&&(!bw||x.avg>bw.avg))bw={...x,d}});
@@ -740,7 +743,8 @@ function render(){
   const km=(a,b)=>{if(!a)return null;const R=6371,dl=(b.lat-a.lat)*Math.PI/180,dn=(b.lon-a.lon)*Math.PI/180;const x=Math.sin(dl/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
   const ks=km(data.grid.sea,{lat:+s.lat,lon:+s.lon}),kw=km(data.grid.wx,{lat:+s.lat,lon:+s.lon});
   $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face} · ${BOTTOM_NAME[s.bottom||'mix']}`;
-  $('gridNote').textContent=`All numbers are for this spot. Sea data (waves, tide, current, water temperature) comes from the nearest sea forecast point${ks!=null?`, ${ks.toFixed(1)} km from your pin`:''}; wind and rain from ${kw!=null?`${kw.toFixed(1)} km away`:'your pin'}.${s.tideOff?` Tide times corrected by ${s.tideOff>0?'+':''}${s.tideOff} min to match the official tide table.`:' Tide times are not corrected yet: add today\'s official high tide in ⚙ → More settings.'}`;
+  const twins=spots.filter(o=>o.id!==s.id).filter(o=>{const c=store.get('cache2.'+o.id,null);const g=c&&(c.mo&&c.mo.latitude!=null?c.mo:c.mw);const mg=data.grid.sea;return g&&mg&&Math.abs(g.latitude-mg.lat)<1e-4&&Math.abs(g.longitude-mg.lon)<1e-4}).map(o=>o.name);
+  $('gridNote').textContent=(twins.length?`Note: ${twins.join(', ')} ${twins.length>1?'use':'uses'} the same sea forecast point as this spot, so waves, tide and current are the same. Differences come from which way each spot faces and what lives there. `:'')+`All numbers are for this spot. Sea data (waves, tide, current, water temperature) comes from the nearest sea forecast point${ks!=null?`, ${ks.toFixed(1)} km from your pin`:''}; wind and rain from ${kw!=null?`${kw.toFixed(1)} km away`:'your pin'}.${s.tideOff?` Tide times corrected by ${s.tideOff>0?'+':''}${s.tideOff} min to match the official tide table.`:' Tide times are not corrected yet: add today\'s official high tide in ⚙ → More settings.'}`;
   $('foot').textContent=`Updated ${ago(data.at)}. Waves: average of ${data.waveModels.length} forecast models (${nm(data.waveModels)}). Wind: average of ${data.windModels.length} models (${nm(data.windModels)}). Rain, pressure, water temperature, current and tide: Open-Meteo. All data via Open-Meteo. Visibility and fish chances are estimates worked out from this data. Tides are rough near the coast, so use official tide tables. Always look at the water yourself and never dive alone.`;
 }
 let charts=[];
