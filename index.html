@@ -536,6 +536,21 @@ const SPECIES=[
  {id:'elf',tab:'fish',name:'Elf (shad)',closed:md=>inRange(md,'10-01','11-30'),f:h=>{const L=lightOf(h);
    const s=Math.sqrt(h.fParts.safety)*({twilight:1,day:.55,night:.4}[L])*trap(h.vis,1.5,3,40,41);
    const w=[L==='twilight'?'sunrise/sunset, their most reliable time':'best right at sunrise or sunset',h.vis>=3?'fairly clean water':'water very dirty'];return{s,w}}},
+ {id:'btd',tab:'dive',name:'Blacktail (dassie)',f:h=>{
+   const s=trap(h.vis,1,3,40,41)*trap(h.he,0,.3,1.4,2)*Math.sqrt(h.dParts.swell)*(h.light?1:0);
+   const w=['live in shallow gullies and the white-water surge zone',h.vis<3?'murky, hard to spot':`${h.vis.toFixed(0)} m visibility`];return{s,w}}},
+ {id:'mcd',tab:'dive',name:'White musselcracker',f:h=>{
+   const s=trap(h.vis,1.5,4,40,41)*Math.sqrt(h.dParts.swell)*(h.rising?1:.75)*([12,1,2].includes(h.month)?.8:1)*(h.light?1:0);
+   const w=['rocky reef and kelp down to about 20 m',h.rising?'rising tide pushes them into the shallows':'falling tide: they sit deeper'];if([12,1,2].includes(h.month))w.push('summer heat pushes the big ones deeper');return{s,w}}},
+ {id:'bt',tab:'fish',name:'Blacktail (dassie)',f:h=>{
+   const s=Math.sqrt(h.fParts.safety)*trap(h.he,.2,.6,1.8,2.6)*({twilight:1,day:.9,night:.4}[lightOf(h)]);
+   const w=[h.he>=.6?'white water in the gullies, where they feed':'quite calm: they like the surge zone','found all year, stay close to home'];return{s,w}}},
+ {id:'mc',tab:'fish',name:'White musselcracker',f:h=>{
+   const s=Math.sqrt(h.fParts.safety)*trap(h.he,.3,.8,2,3)*(h.rising?1:.6)*([12,1,2].includes(h.month)?.8:1)*({twilight:1,day:.85,night:.6}[lightOf(h)]);
+   const w=[h.rising?'incoming tide: they move up into the gullies to feed':'falling tide (best on the incoming tide)'];if([12,1,2].includes(h.month))w.push('summer heat: big ones move deeper');return{s,w}}},
+ {id:'gr',tab:'fish',name:'Garrick (leervis)',f:h=>{
+   const s=Math.sqrt(h.fParts.safety)*trap(h.he,.5,1.2,2.5,3.5)*([6,7,8].includes(h.month)?1:.55)*({twilight:1,day:.8,night:.5}[lightOf(h)]);
+   const w=[h.he>=1.2?'turbulent surf, where they hunt best':'surf a bit calm for garrick',[6,7,8].includes(h.month)?'winter: their peak season':'peak season is winter (June–August)'];return{s,w}}},
  {id:'cr',tab:'cray',name:'Crayfish (kreef)',closed:md=>!CRAY_DAYS.some(d=>d.slice(5)===md),f:h=>{
    const s=h.crayOpen?h.cray/100:0;
    const w=[h.surge<.6?'little surge, so crays are easier to find and reach':'surge: crays tuck deep into holes and it is risky to reach in',h.sl!=null?(h.rising?'tide rising':'tide falling'):'',h.vis<2?'very murky: you will be feeling in the dark':''].filter(Boolean);return{s,w}}}
@@ -550,20 +565,28 @@ function regionOf(s){
 }
 const REGION_NAME={west:'West Coast / Atlantic side',falsebay:'False Bay',south:'south coast west of Agulhas',east:'south/east coast past Agulhas',other:'outside South Africa'};
 const BOTTOM_NAME={rock:'rocky reef',mix:'rock and sand',sand:'sandy beach'};
-const HAB={yt:{rock:1,mix:1,sand:.5},rr:{rock:1,mix:.8,sand:.15},ht:{rock:1,mix:.8,sand:.2},gjd:{rock:1,mix:1,sand:.5},kob:{rock:.5,mix:1,sand:1},gj:{rock:1,mix:1,sand:.6},ws:{rock:.7,mix:1,sand:1},elf:{rock:.8,mix:1,sand:1},cr:{rock:1,mix:.7,sand:0}};
+const HAB={btd:{rock:1,mix:.9,sand:.15},mcd:{rock:1,mix:.8,sand:.2},bt:{rock:1,mix:1,sand:.3},mc:{rock:1,mix:.9,sand:.3},gr:{rock:.7,mix:1,sand:1},yt:{rock:1,mix:1,sand:.5},rr:{rock:1,mix:.8,sand:.15},ht:{rock:1,mix:.8,sand:.2},gjd:{rock:1,mix:1,sand:.5},kob:{rock:.5,mix:1,sand:1},gj:{rock:1,mix:1,sand:.6},ws:{rock:.7,mix:1,sand:1},elf:{rock:.8,mix:1,sand:1},cr:{rock:1,mix:.7,sand:0}};
+const REGION_P={
+ west:{yt:.5,rr:.7,ht:1,gjd:1,btd:1,mcd:.4,kob:.15,gj:1,ws:1,elf:.6,bt:1,mc:.4,gr:0,cr:1},
+ falsebay:{yt:1,rr:1,ht:1,gjd:1,btd:1,mcd:.7,kob:1,gj:1,ws:1,elf:1,bt:1,mc:.7,gr:0,cr:1},
+ south:{yt:.8,rr:1,ht:1,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:.4,cr:1},
+ east:{yt:.6,rr:1,ht:.5,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:1,cr:0},
+ other:{}
+};
 function spotFit(sp,s){
-  const r=regionOf(s),b=s.bottom||'mix';let f=(HAB[sp.id]||{})[b]??1;const notes=[];
-  if(f<=.2)notes.push(`rarely on a ${BOTTOM_NAME[b]}`);else if(f<1)notes.push(`less likely on a ${BOTTOM_NAME[b]}`);
-  if(sp.id==='kob'&&r==='west'){f*=.15;notes.push('rare on the cold West Coast: their range starts at False Bay')}
-  if((sp.id==='yt')&&r==='west'){f*=.5;notes.push('mostly a False Bay / Cape Point fish, less common up the West Coast')}
-  if(sp.id==='yt'&&r==='east'){f*=.7}
+  const r=regionOf(s),b=s.bottom||'mix';const rp=(REGION_P[r]||{})[sp.id]??0;
+  if(sp.id!=='cr'&&rp<.2)return{f:0,hide:true};
+  let f=((HAB[sp.id]||{})[b]??1);if(sp.id!=='cr'&&f*rp<.2)return{f:0,hide:true};if(sp.id!=='cr')f*=rp;const notes=[];
+  if(sp.id==='yt'&&r==='west')notes.push('less common up the West Coast than around False Bay');
+  const hb=(HAB[sp.id]||{})[b]??1;if(hb<=.2)notes.push(`rarely on a ${BOTTOM_NAME[b]}`);else if(hb<1)notes.push(`less likely on a ${BOTTOM_NAME[b]}`);
+  if(sp.id!=='cr'&&rp<1&&sp.id!=='yt')notes.push(`less common around here (${REGION_NAME[r]})`);
   if(sp.id==='cr'&&r==='east')return{f:0,none:'West Coast rock lobster are not found east of Cape Agulhas'};
   if(r==='other')return{f:0,none:'Species info only covers South African waters'};
   if(f===0)return{f:0,none:`Not found on a ${BOTTOM_NAME[b]}`};
   return{f,notes};
 }
 function speciesDay(sp,day){
-  const md=day.slice(5);
+  const md=day.slice(5);const pre=spotFit(sp,spot());if(pre.hide)return{hide:true};
   if(sp.closed&&sp.closed(md))return{closed:true};
   const hs=data.H.filter(h=>h.day===day);let b=null;
   const fit=spotFit(sp,spot());if(fit.none)return{none:fit.none};
@@ -656,8 +679,10 @@ function render(){
   // species
   const tabSp=SPECIES.filter(x=>x.tab===kind);
   $('spTitle').textContent=kind==='cray'?'Crayfish on '+dayLabel(dayKey):'What\'s on, '+dayLabel(dayKey);
-  $('spSub').textContent=`At ${spot().name} (${REGION_NAME[regionOf(spot())]}, ${BOTTOM_NAME[spot().bottom||'mix']}). `+(kind==='dive'?'How likely you are to find each fish, based on this day\'s water.':kind==='fish'?'How likely each fish is to bite, based on this day\'s sea, tide and light here.':'');
-  $('spList').innerHTML=tabSp.map(sp=>{const r=speciesDay(sp,dayKey);
+  $('spSub').textContent=`Fish you would typically find at ${spot().name} (${REGION_NAME[regionOf(spot())]}, ${BOTTOM_NAME[spot().bottom||'mix']}), best first. `+(kind==='dive'?'How likely you are to find each fish, based on this day\'s water.':kind==='fish'?'How likely each fish is to bite, based on this day\'s sea, tide and light here.':'');
+  const spSc=r=>r.closed||r.none?-1:r.v;
+  const rows=tabSp.map(sp=>({sp,r:speciesDay(sp,dayKey)})).filter(x=>x.r&&!x.r.hide).sort((a,b)=>spSc(b.r)-spSc(a.r));
+  $('spList').innerHTML=(rows.length?'':'<div class="w" style="padding-top:10px;color:var(--mute)">No typical species for this kind of spot.</div>')+rows.map(({sp,r})=>{
     if(!r)return '';
     if(r.none)return `<div class="sp"><b>${esc(sp.name)}</b><span class="st closed" style="color:var(--mute)!important">Not here</span><div class="w">${esc(r.none)}</div></div>`;
     if(r.closed)return `<div class="sp"><b>${esc(sp.name)}</b><span class="st closed">${sp.id==='cr'?'Not an open day':'Closed season'}</span><div class="w">${sp.id==='cr'?'Only on the 12 official days':'You may not catch or keep them right now'}</div></div>`;
@@ -762,6 +787,11 @@ document.getElementById('srcList').innerHTML=[
  ['White steenbras like 1.2–1.8 m swell with white water','https://novanews.co.za/districtmailhelderberg/?p=57941','District Mail'],
  ['Elf closed season 1 Oct to 30 Nov','https://www.gov.za/news/media-statements/forestry-fisheries-and-environment-clarifies-seasonal-closure-shad-south','DFFE'],
  ['Rock lobsters forage around sunrise and sunset; low-oxygen water drives sudden moves','https://open.uct.ac.za/server/api/core/bitstreams/3f67e523-c800-4a37-a9e3-b237b37531fe/content','University of Cape Town'],
+ ['Blacktail live in rocky gullies and white-water surge zones, all along the coast','https://www.onwaterapp.com/za/species/blacktail-za','onWater'],
+ ['White musselcracker move up gullies on the incoming tide; summer heat pushes big ones deeper','https://www.onwaterapp.com/za/species/white-musselcracker-za','onWater'],
+ ['Garrick are an east-coast fish, peak in winter','https://www.onwaterapp.com/za/species/leervis-za','onWater'],
+ ['Garrick hunt best in turbulent surf','https://www.ecr.co.za/news/sport/fishing-report-durban-harbour-garrick','East Coast Radio'],
+ ['Which fish are caught where around the Western Cape','https://www.westerncape.gov.za/fishing-western-cape','Western Cape Government'],
  ['Crayfish dates and limits 2026/27','https://www.timeout.com/cape-town/news/2027-dates-announced-120926','Time Out (from DFFE Gazette)']
 ].map(x=>`<li><span class="dot" style="background:var(--sea)"></span><span>${x[0]}. <a href="${x[1]}" style="color:var(--ink)">${x[2]}</a></span></li>`).join('');
 const GLOSS=[
