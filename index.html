@@ -69,6 +69,15 @@ button{cursor:pointer}
 .best{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
 .best b{color:var(--gold)}
 </style>
+<style>
+.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-top:10px}
+.now .v{font-family:Outfit,Inter,sans-serif;font-size:22px;font-weight:600;line-height:1.1}
+.now .l{font-size:12px;color:var(--mute)}
+</style>
+<section class="card" id="nowCard">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ch2">Right now at this spot</h2><span class="small mute" id="nowAge"></span></div>
+  <div class="now" id="nowGrid"></div>
+</section>
 <section class="card" id="vCard">
   <div class="verdict">
     <div><div class="vword" id="vWord">—</div><div class="score" id="vScore"></div></div>
@@ -337,26 +346,26 @@ const logs=()=>store.get('logs.'+sel,[]);
 async function load(force){
   const s=spot();
   const cached=store.get('cache2.'+s.id,null);
-  if(cached&&!force&&Date.now()-cached.at<2*3600e3&&cached.lat===s.lat&&cached.lon===s.lon){build(cached);return}
+  if(cached&&!force&&Date.now()-cached.at<60e3&&cached.lat===s.lat&&cached.lon===s.lon){build(cached);return}
   if(cached&&cached.lat===s.lat&&cached.lon===s.lon)build(cached);
   $('foot').textContent='Fetching forecast from 4 wave models and 5 weather models…';
   const q=`latitude=${s.lat}&longitude=${s.lon}&timezone=auto&past_days=2&forecast_days=7`;
   const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
   const multi=(u,models)=>get(u+'&models='+models).catch(()=>get(u+'&models=best_match'));
   const MW='https://marine-api.open-meteo.com/v1/marine?'+q+'&cell_selection=sea&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height';
-  const MO='https://marine-api.open-meteo.com/v1/marine?'+q+'&cell_selection=sea&hourly=sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction';
+  const MO='https://marine-api.open-meteo.com/v1/marine?'+q+'&cell_selection=sea&current=wave_height,wave_period,wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction,sea_level_height_msl&hourly=sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction';
   const WW='https://api.open-meteo.com/v1/forecast?'+q+'&wind_speed_unit=kmh&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m';
-  const WB='https://api.open-meteo.com/v1/forecast?'+q+'&hourly=surface_pressure,precipitation&daily=sunrise,sunset';
+  const WB='https://api.open-meteo.com/v1/forecast?'+q+'&hourly=surface_pressure,precipitation&daily=sunrise,sunset&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,cloud_cover&wind_speed_unit=kmh';
   try{
     const [mw,mo,ww,wb]=await Promise.all([
       multi(MW,WAVE_MODELS.join(',')),
-      get(MO).catch(()=>get(MO.replace(',ocean_current_velocity,ocean_current_direction',''))),
+      get(MO).catch(()=>get(MO.replace(/ocean_current_velocity,ocean_current_direction,?/g,'').replace(/,(&|$)/g,'$1'))),
       multi(WW,WIND_MODELS.join(',')),
       get(WB)
     ]);
     const pack={v:2,at:Date.now(),lat:s.lat,lon:s.lon,mw,mo,ww,wb};
     store.set('cache2.'+s.id,pack);build(pack);
-  }catch(e){
+  }catch(e){console.error('load failed',e);
     if(!cached)showError('Could not reach the forecast service. Check your internet connection and tap Refresh.');
     else $('foot').textContent='Offline: showing the forecast saved '+ago(cached.at)+'.';
   }
@@ -364,7 +373,7 @@ async function load(force){
 const WAVE_MODELS=['best_match','ecmwf_wam025','meteofrance_wave','ncep_gfswave025'];
 const WIND_MODELS=['ecmwf_ifs025','gfs_seamless','icon_seamless','meteofrance_seamless','ukmo_seamless'];
 const MODEL_NAMES={best_match:'Open-Meteo blend',ecmwf_wam025:'ECMWF (Europe)',meteofrance_wave:'Météo-France',ncep_gfswave025:'NOAA (USA)',ecmwf_ifs025:'ECMWF (Europe)',gfs_seamless:'NOAA GFS (USA)',icon_seamless:'DWD ICON (Germany)',meteofrance_seamless:'Météo-France',ukmo_seamless:'UK Met Office'};
-const ago=t=>{const h=Math.round((Date.now()-t)/36e5);return h<1?'under an hour ago':h+' h ago'};
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 const wall=s=>{const[a,b]=s.split('T');const[y,mo,d]=a.split('-').map(Number);const[h,mi]=(b||'0:0').split(':').map(Number);return Date.UTC(y,mo-1,d,h,mi)};
 // collect a variable across models: returns {series:[[...per model]], models:[names]}
 function cols(res,v){
@@ -376,8 +385,10 @@ function cols(res,v){
 const median=a=>{const b=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);if(!b.length)return null;const m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
 const circ=(a,w)=>{let x=0,y=0,n=0;a.forEach((d,i)=>{if(d==null)return;const ww=w?w[i]??1:1;x+=Math.cos(d*Math.PI/180)*ww;y+=Math.sin(d*Math.PI/180)*ww;n++});return n?((Math.atan2(y,x)*180/Math.PI)+360)%360:null};
 
+let pack0=null;
 function build(pack){
   if(!pack.mw){return}
+  pack0=pack;
   const {mw,mo,ww,wb}=pack;const s=spot();
   const off=(wb.utc_offset_seconds||0)*1000;
   const now=Date.now()+off;
@@ -666,6 +677,16 @@ function render(){
   $('strip').innerHTML=Array.from({length:24},(_,k)=>{const x=hs.find(y=>y.hr===k);const v=x?x[kind]:0;return `<i data-h="${k}" class="${k===selHr?'sel':''}" style="background:${tcol(v)}" title="${pad(k)}:00 · ${v}"></i>`}).join('');
   const sh=hs.find(y=>y.hr===selHr)||h;
   $('readout').textContent=kind==='cray'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · tide ${sh.sl!=null?sh.sl.toFixed(2)+' m':'?'} · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.crayOpen?sh.cray+'/100':'closed'}`:kind==='dive'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.dive}/100`:`${pad(sh.hr)}:00 · tide ${sh.sl!=null?sh.sl.toFixed(2)+' m':'unknown'} · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · ${sh.fish}/100`;
+  // right now
+  {const cw=pack0&&pack0.wb&&pack0.wb.current||{},cm=pack0&&pack0.mo&&pack0.mo.current||{};
+   const nh=data.H.reduce((a,h)=>Math.abs(h.t-data.now)<Math.abs(a.t-data.now)?h:a,data.H[0]);
+   const wnd=cw.wind_speed_10m??nh.wind,gst=cw.wind_gusts_10m??nh.gust,wd=cw.wind_direction_10m??nh.windDir;
+   const onN=Math.cos(angDiff(wd??0,DIRDEG[s.face]??90)*Math.PI/180);
+   const curN=cm.ocean_current_velocity!=null?cm.ocean_current_velocity/3.6:nh.cur;
+   const i=data.H.indexOf(nh);const tideN=nh.sl==null?'–':(data.H[i+1]&&data.H[i+1].sl>nh.sl?'Rising':'Falling');
+   const cells=[[`${nh.he.toFixed(1)} m`,'Waves at your spot'],[`${Math.round(wnd)}<small style="font-size:13px"> (${Math.round(gst)})</small>`,`Wind km/h, ${onN>.3?'onto shore':onN<-.3?'off shore':'along shore'}`],[`${nh.vis.toFixed(1)} m`,'See underwater (est.)'],[curN!=null?`${curN.toFixed(1)} m/s`:'–','Current'],[(cm.sea_surface_temperature??nh.sst)!=null?`${(cm.sea_surface_temperature??nh.sst).toFixed(1)}°`:'–','Water °C'],[tideN,'Tide']];
+   $('nowGrid').innerHTML=cells.map(c=>`<div><div class="v">${c[0]}</div><div class="l">${esc(c[1])}</div></div>`).join('');
+   $('nowAge').textContent=cw.time?`model time ${cw.time.slice(11)}`:'';}
   // recommended times: best non-overlapping windows over the week
   {const w=kind==='fish'?2:3;const cands=[];
    data.days.forEach(d=>{const hs2=data.H.filter(h=>h.day===d);
@@ -732,7 +753,7 @@ function render(){
   $('logText').textContent=n>=3?`Visibility estimate tuned to this spot from ${n} dives. Each new log keeps improving it.`:`Tuning: ${n} of 3 dives logged. Write down how far you could see after each dive; after 3 the estimate fits this spot much better.`;
   $('logList').innerHTML=L.slice(-4).reverse().map(l=>`${esc(dayLabel(new Date(l.t).toISOString().slice(0,10)))} ${hm(l.t)} · saw ${esc(l.obs)} m${l.pred?` (model said ${l.pred.toFixed(1)} m)`:''}${l.fish?' · '+esc(l.fish):''}${l.note?' · '+esc(l.note):''}`).join('<br>');
   if(!$('logWhen').value)$('logWhen').value=new Date(data.now).toISOString().slice(0,16);
-  const fresh=Date.now()-data.at<3600e3;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?'Live':'Saved '+ago(data.at);
+  liveBadge();
   $('starBtn').textContent=s.fav?'★':'☆';$('starBtn').style.color=s.fav?'var(--gold)':'';
   const al=store.get('alert.'+sel,false);
   $('alertBtn').textContent=al?'Alert on: tap to turn off':'Alert me when it turns GO';
@@ -745,7 +766,7 @@ function render(){
   $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face} · ${BOTTOM_NAME[s.bottom||'mix']}`;
   const twins=spots.filter(o=>o.id!==s.id).filter(o=>{const c=store.get('cache2.'+o.id,null);const g=c&&(c.mo&&c.mo.latitude!=null?c.mo:c.mw);const mg=data.grid.sea;return g&&mg&&Math.abs(g.latitude-mg.lat)<1e-4&&Math.abs(g.longitude-mg.lon)<1e-4}).map(o=>o.name);
   $('gridNote').textContent=(twins.length?`Note: ${twins.join(', ')} ${twins.length>1?'use':'uses'} the same sea forecast point as this spot, so waves, tide and current are the same. Differences come from which way each spot faces and what lives there. `:'')+`All numbers are for this spot. Sea data (waves, tide, current, water temperature) comes from the nearest sea forecast point${ks!=null?`, ${ks.toFixed(1)} km from your pin`:''}; wind and rain from ${kw!=null?`${kw.toFixed(1)} km away`:'your pin'}.${s.tideOff?` Tide times corrected by ${s.tideOff>0?'+':''}${s.tideOff} min to match the official tide table.`:' Tide times are not corrected yet: add today\'s official high tide in ⚙ → More settings.'}`;
-  $('foot').textContent=`Updated ${ago(data.at)}. Waves: average of ${data.waveModels.length} forecast models (${nm(data.waveModels)}). Wind: average of ${data.windModels.length} models (${nm(data.windModels)}). Rain, pressure, water temperature, current and tide: Open-Meteo. All data via Open-Meteo. Visibility and fish chances are estimates worked out from this data. Tides are rough near the coast, so use official tide tables. Always look at the water yourself and never dive alone.`;
+  $('foot').textContent=`Live data: refreshed every time you open the app, every 10 minutes while it is open, and whenever you come back to it. Forecast models themselves update several times a day (wind hourly to 3-hourly, waves about twice a day), so the app always shows the newest run. Last fetched ${ago(data.at)}. Waves: average of ${data.waveModels.length} forecast models (${nm(data.waveModels)}). Wind: average of ${data.windModels.length} models (${nm(data.windModels)}). Rain, pressure, water temperature, current and tide: Open-Meteo. All data via Open-Meteo. Visibility and fish chances are estimates worked out from this data. Tides are rough near the coast, so use official tide tables. Always look at the water yourself and never dive alone.`;
 }
 let charts=[];
 function drawAll(){charts.forEach(drawChart)}
@@ -948,7 +969,12 @@ $('srchBtn').onclick=doSearch;$('fSearch').addEventListener('keydown',e=>{if(e.k
 
 initMap();
 
-render();load();
+function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
+setInterval(liveBadge,30e3);
+setInterval(()=>{if(document.visibilityState==='visible')load(true)},10*60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&Date.now()-data.at>2*60e3)load(true)});
+window.addEventListener('online',()=>load(true));
+render();load(true);
 }
 </script>
 </body>
