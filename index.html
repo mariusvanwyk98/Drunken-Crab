@@ -164,7 +164,8 @@ button{cursor:pointer}
     </div>
     <div class="layers" id="layers"></div>
   </div>
-  <div class="maph"><span><b style="color:var(--ink)">Tap anywhere on the map</b> to drop a pin and save it as a spot. Tap a saved pin to switch to it.</span></div>
+  <div class="maph"><span><b style="color:var(--ink)">Tap the map</b> to drop a pin, name it and save. Tap a saved pin to switch to it.</span></div>
+  <div style="padding:0 16px 14px"><button class="btn ghost" id="popBtn" style="width:100%">Browse popular dive spots</button></div>
 </section>
 
 <style>
@@ -280,6 +281,13 @@ button{cursor:pointer}
 .sheet details{margin-top:12px}.sheet summary{color:var(--mute);font-size:14px;cursor:pointer}
 .coords{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
 </style>
+<style>.res-btn{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;color:var(--ink)}</style>
+<div class="dlg" id="popDlg"><div class="sheet">
+  <h2>Popular dive spots</h2>
+  <div class="hint" style="margin-top:0">Tap one to add it. Positions are approximate: drag the pin to your exact entry point afterwards. Spots inside a no-take zone are marked in red.</div>
+  <div id="popList"></div>
+  <div class="row"><button class="btn ghost" id="popClose" style="flex:1">Close</button></div>
+</div></div>
 <div class="dlg" id="dlg"><div class="sheet">
   <h2 id="dlgTitle">Add spot</h2>
   <div class="row" style="margin-top:4px"><input id="fSearch" placeholder="Search a place, e.g. Kommetjie" style="flex:1;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:16px"><button class="btn" id="srchBtn">Find</button></div>
@@ -310,7 +318,7 @@ button{cursor:pointer}
     <label>How far you can see on a really clear day here (m)<input id="fBase" type="number" min="2" max="30" step="0.5" value="8"></label>
     <div class="hint">A guess is fine; your dive logs fine-tune it.</div>
   </details>
-  <div class="row"><button class="btn" id="saveBtn" style="flex:1">Save spot</button><button class="btn ghost" id="cancelBtn">Cancel</button></div>
+  <div class="row" style="position:sticky;bottom:-28px;background:var(--card);padding:10px 0 14px;margin-bottom:-14px;z-index:5"><button class="btn" id="saveBtn" style="flex:1">Save spot</button><button class="btn ghost" id="cancelBtn">Cancel</button></div>
   <button class="btn ghost" id="delBtn" style="width:100%;margin-top:10px;color:var(--bad)">Delete this spot</button>
   <div class="hint" id="dlgMsg"></div>
 </div></div>
@@ -320,7 +328,12 @@ button{cursor:pointer}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('spearo.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('spearo.'+k,JSON.stringify(v))}catch(e){}}};
+let idb=null;try{const rq=indexedDB.open('drunkencrab',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('kv');rq.onsuccess=()=>{idb=rq.result;restoreFromIdb()}}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const idbPut=(k,v)=>{try{if(idb)idb.transaction('kv','readwrite').objectStore('kv').put(JSON.stringify(v),k)}catch(e){}};
+function restoreFromIdb(){try{const os=idb.transaction('kv','readonly').objectStore('kv');const cur=os.openCursor();let changed=false;
+  cur.onsuccess=()=>{const c=cur.result;if(c){if(localStorage.getItem('spearo.'+c.key)==null){try{localStorage.setItem('spearo.'+c.key,c.value);changed=true}catch(e){}}c.continue()}else if(changed&&typeof reloadSpots==='function')reloadSpots()}}catch(e){}}
+const store={get(k,d){try{const v=localStorage.getItem('spearo.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('spearo.'+k,JSON.stringify(v))}catch(e){}if(!String(k).startsWith('cache'))idbPut(k,v)}};
 // Official 2026/27 recreational West Coast rock lobster days (DFFE, Government Gazette 8 Dec 2026). 08:00-16:00, 4 per person per day, min 80 mm carapace, permit needed.
 const CRAY_DAYS=['2026-12-16','2026-12-19','2026-12-20','2026-12-26','2027-01-02','2027-01-16','2027-01-30','2027-02-06','2027-02-13','2027-02-27','2027-03-06','2027-03-27'];
 const crayOpen=d=>CRAY_DAYS.includes(d);
@@ -659,6 +672,7 @@ function render(){
   if(kind==='cray'&&h.surge>.9)w.push('surge in the gullies: dangerous when you are reaching into cracks');
   if(h.rain48>20)w.push('heavy rain in the last 2 days: river mouths will be dirty');
   if(h.fParts.safety<.7)w.push('fish stars lowered because the sea is rough');
+  if(s.mpa)w.unshift(s.mpa);
   $('warnLine').textContent=w.length?'⚠ '+w.join(' · '):'';
   const swDesc=h.he<.6?'calm':h.he<1?'small':h.he<1.5?'moderate surge':'strong surge';
   const st=[
@@ -817,6 +831,7 @@ document.getElementById('srcList').innerHTML=[
  ['Garrick are an east-coast fish, peak in winter','https://www.onwaterapp.com/za/species/leervis-za','onWater'],
  ['Garrick hunt best in turbulent surf','https://www.ecr.co.za/news/sport/fishing-report-durban-harbour-garrick','East Coast Radio'],
  ['Which fish are caught where around the Western Cape','https://www.westerncape.gov.za/fishing-western-cape','Western Cape Government'],
+ ['No-take zones in the Table Mountain National Park MPA','https://www.sanparks.org/parks/table-mountain/what-to-do/activities/fishing','SANParks'],
  ['Crayfish dates and limits 2026/27','https://www.timeout.com/cape-town/news/2027-dates-announced-120926','Time Out (from DFFE Gazette)']
 ].map(x=>`<li><span class="dot" style="background:var(--sea)"></span><span>${x[0]}. <a href="${x[1]}" style="color:var(--ink)">${x[2]}</a></span></li>`).join('');
 const GLOSS=[
@@ -886,7 +901,7 @@ $('saveBtn').onclick=()=>{
   if(tv&&data&&editing&&editing.id===sel){const [th,tm]=tv.split(':').map(Number);const tT=wall(data.todayKey+'T00:00')+(th*60+tm)*6e4;const hi=data.highs.map(i=>data.H[i].t-(editing.tideOff||0)*6e4);if(hi.length){const near=hi.reduce((a,b)=>Math.abs(b-tT)<Math.abs(a-tT)?b:a);tideOff=Math.round((tT-near)/6e4);if(Math.abs(tideOff)>180)tideOff=0}}
   const rec={name,lat,lon,tideOff,face:$('fFace').value,bottom:$('bott').dataset.v||'mix',base:clamp(parseFloat($('fBase').value)||8,2,30)};
   if(editing){Object.assign(editing,rec)}else{const id='s'+Date.now();spots.push({id,...rec});sel=id}
-  store.set('spots',spots);store.set('sel',sel);$('dlg').classList.remove('open');data=null;dayKey=null;render();load();
+  store.set('spots',spots);store.set('sel',sel);$('dlg').classList.remove('open');data=null;dayKey=null;render();load();toast(`${name} saved ✓`);
 };
 $('delBtn').onclick=()=>{if(!editing||spots.length<2)return;spots=spots.filter(s=>s!==editing);sel=spots[0].id;store.set('spots',spots);store.set('sel',sel);$('dlg').classList.remove('open');data=null;dayKey=null;render();load()};
 
@@ -915,15 +930,17 @@ function initMap(){
   const drop=e=>{
     if(tmp)tmp.remove();
     tmp=L.marker(e.latlng,{icon:pinIcon('#ffffff',true),draggable:true}).addTo(map);
-    const pop=()=>{const ll=tmp.getLatLng();tmp.bindPopup(`<div style="font-size:14px;margin-bottom:8px">${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)}</div><button class="btn" id="saveHere" style="width:100%">Save as a spot</button><div class="small mute" style="margin-top:6px">Drag the pin to adjust</div>`,{className:'newpop',closeButton:true}).openPopup()};
+    const pop=()=>{const ll=tmp.getLatLng();tmp.bindPopup(`<div style="font-size:13px;margin-bottom:6px;color:var(--mute)">${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)} · drag pin to adjust</div><input id="quickName" placeholder="Name this spot, e.g. Grotto" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;color:var(--ink)"><button class="btn" id="saveHere" style="width:100%;margin-top:8px">Save spot</button>`,{className:'newpop',closeButton:true}).openPopup()};
     pop();tmp.on('dragend',pop);
   };
   map.on('click',drop);map.on('contextmenu',drop);
-  map.on('popupopen',()=>{const b=document.getElementById('saveHere');if(b)b.onclick=()=>{const ll=tmp.getLatLng();if(full())toggleFull();tmp.remove();tmp=null;openDlg(null,{lat:ll.lat,lon:ll.lng})}});
+  map.on('popupopen',()=>{const b=document.getElementById('saveHere');if(b)b.onclick=()=>{const ll=tmp.getLatLng();const nm=(document.getElementById('quickName').value||'').trim()||('Spot '+(spots.length+1));
+    if(full())toggleFull();tmp.remove();tmp=null;quickSave(nm,ll.lat,ll.lng)}});
 }
 const full=()=>$('mapWrap').classList.contains('full');
 function toggleFull(){$('mapWrap').classList.toggle('full');$('fullBtn').textContent=full()?'✕':'⤢';setTimeout(()=>map&&map.invalidateSize(),60)}
 $('fullBtn').onclick=toggleFull;
+$('popBtn').onclick=openPopular;$('popClose').onclick=()=>$('popDlg').classList.remove('open');$('popList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)addPopular(+b.dataset.i)});
 $('locBtn').onclick=()=>{if(!navigator.geolocation||!map)return;navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(me)me.remove();me=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#5aa9e6',fillOpacity:1}).addTo(map);map.setView(ll,16)},()=>{},{enableHighAccuracy:true,timeout:15000})};
 function drawPins(){
   if(!map)return;pins.clearLayers();
@@ -969,6 +986,38 @@ $('srchBtn').onclick=doSearch;$('fSearch').addEventListener('keydown',e=>{if(e.k
 
 initMap();
 
+function guessFace(lat,lon){const r=regionOf({lat,lon});if(r==='west')return 'W';if(r==='falsebay')return lon<18.62?'E':'W';return 'S'}
+function toast(t){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#e8eef2;color:#0b1620;padding:12px 18px;border-radius:14px;font-weight:600;z-index:4000;max-width:90vw;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.4)';document.body.appendChild(d)}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',4000)}
+function quickSave(name,lat,lon,extra){
+  const id='s'+Date.now();const sp={id,name,lat:+(+lat).toFixed(5),lon:+(+lon).toFixed(5),face:guessFace(lat,lon),bottom:'mix',base:8,...(extra||{})};
+  spots=spots.filter(x=>!/\(sample\)$/.test(x.name));spots.push(sp);sel=id;store.set('spots',spots);store.set('sel',sel);
+  data=null;dayKey=null;render();load(true);toast(`${name} saved ✓ Tap ⚙ to set which way the sea is and the bottom type.`)}
+function reloadSpots(){const sp=store.get('spots',null);if(sp&&sp.length){spots=sp;sel=store.get('sel',spots[0].id);if(!spots.find(x=>x.id===sel))sel=spots[0].id;data=null;dayKey=null;render();load()}}
+// Popular dive spots (approximate positions: drag/edit to your exact entry point)
+const POPULAR=[
+ {name:"Miller's Point",lat:-34.2306,lon:18.4757,face:'E',bottom:'rock',area:'False Bay'},
+ {name:'Castle Rocks',lat:-34.2408,lon:18.4772,face:'E',bottom:'rock',area:'False Bay',mpa:'No-take zone: scuba and sightseeing only, no spearfishing or crayfish'},
+ {name:'Smitswinkel Bay',lat:-34.2650,lon:18.4680,face:'E',bottom:'rock',area:'False Bay',mpa:'Next to the Paulsberg no-take zone: check the boundary'},
+ {name:'Windmill Beach',lat:-34.1990,lon:18.4560,face:'E',bottom:'rock',area:'False Bay',mpa:'Next to the Boulders no-take zone: check the boundary'},
+ {name:"Gordon's Bay",lat:-34.1650,lon:18.8580,face:'SW',bottom:'mix',area:'False Bay'},
+ {name:'Rooi-Els',lat:-34.2990,lon:18.8160,face:'W',bottom:'rock',area:'False Bay'},
+ {name:'Pringle Bay',lat:-34.3480,lon:18.8260,face:'SW',bottom:'mix',area:'Overberg'},
+ {name:'Oudekraal',lat:-33.9840,lon:18.3520,face:'W',bottom:'rock',area:'Atlantic',mpa:'Next to the Karbonkelberg no-take zone: check the boundary'},
+ {name:'Llandudno',lat:-34.0060,lon:18.3380,face:'W',bottom:'mix',area:'Atlantic'},
+ {name:'Kommetjie (Slangkop)',lat:-34.1390,lon:18.3170,face:'W',bottom:'rock',area:'Atlantic'},
+ {name:'Scarborough',lat:-34.2010,lon:18.3720,face:'W',bottom:'mix',area:'Atlantic',mpa:'Cape of Good Hope no-take zone starts at the Scarborough fence'},
+ {name:'Melkbosstrand',lat:-33.7270,lon:18.4400,face:'W',bottom:'mix',area:'West Coast'},
+ {name:'Grotto Bay',lat:-33.5030,lon:18.3150,face:'W',bottom:'rock',area:'West Coast'},
+ {name:'Yzerfontein',lat:-33.3430,lon:18.1480,face:'W',bottom:'rock',area:'West Coast'},
+ {name:'Paternoster',lat:-32.8090,lon:17.8880,face:'W',bottom:'rock',area:'West Coast'},
+ {name:'Hermanus (Old Harbour)',lat:-34.4210,lon:19.2440,face:'S',bottom:'rock',area:'Overberg'},
+ {name:'Gansbaai',lat:-34.5800,lon:19.3480,face:'W',bottom:'rock',area:'Overberg'}
+];
+function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel=spots.find(x=>x.name===p.name).id;store.set('sel',sel);data=null;dayKey=null;render();load(true);return}
+  quickSave(p.name,p.lat,p.lon,{face:p.face,bottom:p.bottom,mpa:p.mpa||null});$('popDlg').classList.remove('open')}
+function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
+  $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.bottom==='rock'?'Rocky reef':'Rock and sand'}, open sea to the ${p.face}${p.mpa?` · <span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</span></button>`).join('')).join('');
+  $('popDlg').classList.add('open')}
 function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
 setInterval(liveBadge,30e3);
 setInterval(()=>{if(document.visibilityState==='visible')load(true)},10*60e3);
