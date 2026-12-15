@@ -284,6 +284,11 @@ button{cursor:pointer}
   <div class="hint" style="margin-top:0">Stand on the shore and look at the water: which direction are you facing?</div>
   <div class="comp" id="comp"></div>
   <select id="fFace" hidden></select>
+  <label>What is the bottom like here?</label>
+  <div class="comp" id="bott" style="grid-template-columns:repeat(3,minmax(0,1fr));max-width:none">
+    <button type="button" data-b="rock">Rocks &amp; reef</button><button type="button" data-b="mix">Rock and sand</button><button type="button" data-b="sand">Sandy beach</button>
+  </div>
+  <div class="hint">Reef fish and crayfish live on rock; kob and elf like sand. This decides which fish the app rates here.</div>
   <details><summary>More settings</summary>
     <div class="two">
       <label>Latitude<input id="fLat" type="number" step="any" inputmode="decimal"></label>
@@ -317,7 +322,7 @@ const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 let spots=store.get('spots',null);
-if(!spots||!spots.length){spots=[{id:'s1',name:"Miller's Point (sample)",lat:-34.233,lon:18.476,face:'E',base:8}]}
+if(!spots||!spots.length){spots=[{id:'s1',name:"Miller's Point (sample)",lat:-34.233,lon:18.476,face:'E',base:8,bottom:'rock'}]}
 let sel=store.get('sel',spots[0].id);if(!spots.find(s=>s.id===sel))sel=spots[0].id;
 let mode=store.get('mode','dive');
 let dayKey=null;let data=null;let editing=null;let selHr=null;let whyOpen=false;
@@ -487,13 +492,13 @@ function best(day,kind){
     const avg=seg.reduce((a,h)=>a+h[kind],0)/w;if(!b||avg>b.avg)b={avg:Math.round(avg),s:seg[0],e:seg[w-1],mid:seg[Math.floor(w/2)]}}
   return b;
 }
-const verdict=(sc,kind,day)=>kind==='cray'&&day&&!crayOpen(day)?['CLOSED','var(--mute)','–']:kind!=='fish'?(sc>=65?['GO','var(--go)','✓']:sc>=40?['BORDERLINE','var(--gold)','!']:['NO-GO','var(--bad)','✕']):(sc>=60?['GOOD','var(--go)','✓']:sc>=40?['FAIR','var(--gold)','!']:['POOR','var(--bad)','✕']);
+const verdict=(sc,kind,day)=>kind==='cray'&&typeof spot==='function'&&regionOf(spot())==='east'?['NOT HERE','var(--mute)','–']:kind==='cray'&&day&&!crayOpen(day)?['CLOSED','var(--mute)','–']:kind!=='fish'?(sc>=65?['GO','var(--go)','✓']:sc>=40?['BORDERLINE','var(--gold)','!']:['NO-GO','var(--bad)','✕']):(sc>=60?['GOOD','var(--go)','✓']:sc>=40?['FAIR','var(--gold)','!']:['POOR','var(--bad)','✕']);
 const tcol=sc=>sc>=65?'#3ccf8e':sc>=40?'#e3b93f':sc>0?'#a2473b':'#22313d';
 const hm=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
 const dayLabel=d=>{const t=wall(d+'T00:00');const x=new Date(t);return DOW[x.getUTCDay()]+' '+x.getUTCDate()+' '+MON[x.getUTCMonth()]};
 const nextCray=d=>CRAY_DAYS.find(x=>x>=d)||null;
 const LIM={swell:'swell (surge)',wind:'wind',visibility:'murky water',current:'strong current',safety:'rough sea',tide:'slow tide',light:'time of day',pressure:'air pressure'};
-const VSUB={CLOSED:'Crayfish season is closed today',GO:'Good conditions to dive',BORDERLINE:'Divable, but not great',"NO-GO":'Rather stay out of the water',GOOD:'Good time to fish',FAIR:'Worth a try',POOR:'Fish probably won\'t bite'};
+const VSUB={'NOT HERE':'No West Coast rock lobster east of Cape Agulhas',CLOSED:'Crayfish season is closed today',GO:'Good conditions to dive',BORDERLINE:'Divable, but not great',"NO-GO":'Rather stay out of the water',GOOD:'Good time to fish',FAIR:'Worth a try',POOR:'Fish probably won\'t bite'};
 
 /* ---------- species ---------- */
 const trap=(x,a,b,c,d)=>x==null?.6:x<=a||x>=d?0:x<b?(x-a)/(b-a):x<=c?1:(d-x)/(d-c);
@@ -530,11 +535,34 @@ const SPECIES=[
    const s=h.crayOpen?h.cray/100:0;
    const w=[h.surge<.6?'little surge, so crays are easier to find and reach':'surge: crays tuck deep into holes and it is risky to reach in',h.sl!=null?(h.rising?'tide rising':'tide falling'):'',h.vis<2?'very murky: you will be feeling in the dark':''].filter(Boolean);return{s,w}}}
 ];
+function regionOf(s){
+  const la=+s.lat,lo=+s.lon;
+  if(la>-22||la<-36||lo<15.5||lo>33.5)return 'other';
+  if(la>-34.42&&la<-34.0&&lo>=18.42&&lo<=18.95)return 'falsebay';
+  if(lo<18.5)return 'west';
+  if(lo<=20.2)return 'south';
+  return 'east';
+}
+const REGION_NAME={west:'West Coast / Atlantic side',falsebay:'False Bay',south:'south coast west of Agulhas',east:'south/east coast past Agulhas',other:'outside South Africa'};
+const BOTTOM_NAME={rock:'rocky reef',mix:'rock and sand',sand:'sandy beach'};
+const HAB={yt:{rock:1,mix:1,sand:.5},rr:{rock:1,mix:.8,sand:.15},ht:{rock:1,mix:.8,sand:.2},gjd:{rock:1,mix:1,sand:.5},kob:{rock:.5,mix:1,sand:1},gj:{rock:1,mix:1,sand:.6},ws:{rock:.7,mix:1,sand:1},elf:{rock:.8,mix:1,sand:1},cr:{rock:1,mix:.7,sand:0}};
+function spotFit(sp,s){
+  const r=regionOf(s),b=s.bottom||'mix';let f=(HAB[sp.id]||{})[b]??1;const notes=[];
+  if(f<=.2)notes.push(`rarely on a ${BOTTOM_NAME[b]}`);else if(f<1)notes.push(`less likely on a ${BOTTOM_NAME[b]}`);
+  if(sp.id==='kob'&&r==='west'){f*=.15;notes.push('rare on the cold West Coast: their range starts at False Bay')}
+  if((sp.id==='yt')&&r==='west'){f*=.5;notes.push('mostly a False Bay / Cape Point fish, less common up the West Coast')}
+  if(sp.id==='yt'&&r==='east'){f*=.7}
+  if(sp.id==='cr'&&r==='east')return{f:0,none:'West Coast rock lobster are not found east of Cape Agulhas'};
+  if(r==='other')return{f:0,none:'Species info only covers South African waters'};
+  if(f===0)return{f:0,none:`Not found on a ${BOTTOM_NAME[b]}`};
+  return{f,notes};
+}
 function speciesDay(sp,day){
   const md=day.slice(5);
   if(sp.closed&&sp.closed(md))return{closed:true};
   const hs=data.H.filter(h=>h.day===day);let b=null;
-  for(let i=0;i+2<=hs.length;i++){if(sp.tab!=='fish'&&!(hs[i].light&&hs[i+1].light))continue;const a=sp.f(hs[i]),c=sp.f(hs[i+1]);const v=(a.s+c.s)/2;if(!b||v>b.v)b={v,h:hs[i],w:a.w}}
+  const fit=spotFit(sp,spot());if(fit.none)return{none:fit.none};
+  for(let i=0;i+2<=hs.length;i++){if(sp.tab!=='fish'&&!(hs[i].light&&hs[i+1].light))continue;const a=sp.f(hs[i]),c=sp.f(hs[i+1]);const v=(a.s+c.s)/2*fit.f;if(!b||v>b.v)b={v,h:hs[i],w:[...fit.notes,...a.w]}}
   return b;
 }
 /* ---------- render ---------- */
@@ -622,9 +650,10 @@ function render(){
   // species
   const tabSp=SPECIES.filter(x=>x.tab===kind);
   $('spTitle').textContent=kind==='cray'?'Crayfish on '+dayLabel(dayKey):'What\'s on, '+dayLabel(dayKey);
-  $('spSub').textContent=kind==='dive'?'How likely you are to find each fish, based on this day\'s water.':kind==='fish'?'How likely each fish is to bite, based on this day\'s sea, tide and light.':'';
+  $('spSub').textContent=`At ${spot().name} (${REGION_NAME[regionOf(spot())]}, ${BOTTOM_NAME[spot().bottom||'mix']}). `+(kind==='dive'?'How likely you are to find each fish, based on this day\'s water.':kind==='fish'?'How likely each fish is to bite, based on this day\'s sea, tide and light here.':'');
   $('spList').innerHTML=tabSp.map(sp=>{const r=speciesDay(sp,dayKey);
     if(!r)return '';
+    if(r.none)return `<div class="sp"><b>${esc(sp.name)}</b><span class="st closed" style="color:var(--mute)!important">Not here</span><div class="w">${esc(r.none)}</div></div>`;
     if(r.closed)return `<div class="sp"><b>${esc(sp.name)}</b><span class="st closed">${sp.id==='cr'?'Not an open day':'Closed season'}</span><div class="w">${sp.id==='cr'?'Only on the 12 official days':'You may not catch or keep them right now'}</div></div>`;
     const n=clamp(Math.round(r.v*5),0,5);
     return `<div class="sp"><b>${esc(sp.name)}</b><span class="st">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span><div class="w">${esc(r.w.join(' · '))}</div>${n>0?`<div class="w" style="color:var(--ink)">Best around ${hm(r.h.t)}–${hm(r.h.t+2*3600e3)}</div>`:''}</div>`}).join('');
@@ -776,7 +805,7 @@ $('logBtn').onclick=()=>{
 $('fFace').innerHTML=DIRS.map(d=>`<option>${d}</option>`).join('');
 function openDlg(sp,at){editing=sp;$('dlgTitle').textContent=sp?'Spot settings':'Add a spot';$('fName').value=sp?sp.name:'';
   const c=at||(sp?{lat:sp.lat,lon:sp.lon}:{lat:spot().lat,lon:spot().lon});
-  $('fLat').value=(+c.lat).toFixed(5);$('fLon').value=(+c.lon).toFixed(5);setFace(sp?sp.face:'S');$('fBase').value=sp?sp.base:8;
+  $('fLat').value=(+c.lat).toFixed(5);$('fLon').value=(+c.lon).toFixed(5);setFace(sp?sp.face:'S');setBott(sp?.bottom||'mix');$('fBase').value=sp?sp.base:8;
   $('fSearch').value='';$('srchRes').innerHTML='';
   $('delBtn').style.display=sp&&spots.length>1?'block':'none';$('dlgMsg').textContent='';$('dlg').classList.add('open');pickMap(c.lat,c.lon,!!(sp||at))}
 $('addBtn').onclick=()=>openDlg(null);
@@ -788,7 +817,7 @@ $('geoBtn').onclick=()=>{if(!navigator.geolocation){$('dlgMsg').textContent='Loc
 $('saveBtn').onclick=()=>{
   const name=$('fName').value.trim()||('Spot '+(spots.length+1)),lat=parseFloat($('fLat').value),lon=parseFloat($('fLon').value);
   if(!(lat>=-90&&lat<=90&&lon>=-180&&lon<=180)){$('dlgMsg').textContent='Move the map to your spot first.';return}
-  const rec={name,lat,lon,face:$('fFace').value,base:clamp(parseFloat($('fBase').value)||8,2,30)};
+  const rec={name,lat,lon,face:$('fFace').value,bottom:$('bott').dataset.v||'mix',base:clamp(parseFloat($('fBase').value)||8,2,30)};
   if(editing){Object.assign(editing,rec)}else{const id='s'+Date.now();spots.push({id,...rec});sel=id}
   store.set('spots',spots);store.set('sel',sel);$('dlg').classList.remove('open');data=null;dayKey=null;render();load();
 };
@@ -856,6 +885,8 @@ function pickMap(lat,lon,close){
 }
 function setPin(){const la=parseFloat($('fLat').value),lo=parseFloat($('fLon').value);if(pmap&&ppin&&la>=-90&&la<=90&&lo>=-180&&lo<=180){ppin.setLatLng([la,lo]);pmap._upd(ppin.getLatLng())}}
 ['fLat','fLon'].forEach(id=>$(id).addEventListener('change',()=>{const la=parseFloat($('fLat').value),lo=parseFloat($('fLon').value);if(pmap&&la>=-90&&la<=90&&lo>=-180&&lo<=180){pmap.setView([la,lo],15);setPin()}}));
+function setBott(b){document.querySelectorAll('#bott button').forEach(x=>x.classList.toggle('on',x.dataset.b===b));$('bott').dataset.v=b}
+$('bott').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(b)setBott(b.dataset.b)});
 function setFace(f){$('fFace').value=f;document.querySelectorAll('#comp button[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===f))}
 $('comp').innerHTML=[['NW','↖'],['N','↑'],['NE','↗'],['W','←'],null,['E','→'],['SW','↙'],['S','↓'],['SE','↘']].map(x=>x?`<button type="button" data-f="${x[0]}">${x[1]} ${x[0]}</button>`:'<button type="button" class="c" tabindex="-1">sea is…</button>').join('');
 $('comp').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b)setFace(b.dataset.f)});
