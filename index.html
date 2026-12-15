@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1620">
 <title>Drunken Crab</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="app-version" content="2026-12-16b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -134,6 +136,11 @@ button{cursor:pointer}
 </section>
 <section class="card"><div class="grid" id="stats"></div></section>
 
+<section class="card" id="mySpots">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ch2">My spots</h2><span class="small mute" id="mySpotsCount"></span></div>
+  <div id="mySpotsList"></div>
+  <div class="small mute" style="margin-top:8px">Add a spot: tap the map below, or use <b style="color:var(--ink)">Browse popular dive spots</b>.</div>
+</section>
 <style>
 .mapc{padding:0;overflow:hidden}
 #mapWrap{position:relative}
@@ -164,7 +171,7 @@ button{cursor:pointer}
     </div>
     <div class="layers" id="layers"></div>
   </div>
-  <div class="maph"><span><b style="color:var(--ink)">Tap the map</b> to drop a pin, name it and save. Tap a saved pin to switch to it.</span></div>
+  <div class="maph"><span><b style="color:var(--ink)">Gold rings</b> are popular dive spots: tap one to add it. <b style="color:var(--ink)">Tap anywhere else</b> to drop your own pin, name it and save.</span></div>
   <div style="padding:0 16px 14px"><button class="btn ghost" id="popBtn" style="width:100%">Browse popular dive spots</button></div>
 </section>
 
@@ -252,6 +259,7 @@ button{cursor:pointer}
 </section>
 <p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
+<p class="foot">Drunken Crab version 2026-12-16b</p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -625,6 +633,8 @@ function render(){
   const s=spot();
   $('spotName').textContent=s.name;
   $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face}`;
+  $('mySpotsCount').textContent=`${spots.length} saved`;
+  $('mySpotsList').innerHTML=spots.map(x=>`<button class="res-btn" data-sid="${esc(x.id)}" style="${x.id===sel?'border-color:var(--gold)':''}"><b>${x.fav?'★ ':''}${esc(x.name)}</b>${x.id===sel?' <span class="small" style="color:var(--gold)">· showing</span>':''}<br><span class="small mute">${(+x.lat).toFixed(4)}, ${(+x.lon).toFixed(4)} · sea to the ${x.face}</span></button>`).join('');
   $('spotSel').innerHTML=[...spots].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)).map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${x.fav?'★ ':''}${esc(x.name)}</option>`).join('');
   $('mDive').classList.toggle('on',mode==='dive');$('mCray').classList.toggle('on',mode==='cray');$('crayCard').hidden=mode!=='cray';$('mFish').classList.toggle('on',mode==='fish');
   if(typeof drawPins==='function'&&map){drawPins();if(map._spot!==sel){map._spot=sel;centre()}}
@@ -921,29 +931,37 @@ function setLayer(m,key,which){
 }
 function initMap(){
   if(!window.L){$('map').innerHTML='<div class="small mute" style="padding:16px">Map needs an internet connection.</div>';return}
-  map=L.map('map',{zoomControl:false,attributionControl:true,tap:true}).setView([spot().lat,spot().lon],14);
+  map=L.map('map',{zoomControl:false,attributionControl:true,tap:true}).setView([spot().lat,spot().lon],/\(sample\)$/.test(spot().name)?9:14);
   L.control.zoom({position:'bottomright'}).addTo(map);
   $('layers').innerHTML=Object.entries(LAYERS).map(([k,v])=>`<button data-k="${k}">${v.name}</button>`).join('');
   $('layers').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)setLayer(map,b.dataset.k)});
   setLayer(map,store.get('layer','sat'));
   pins=L.layerGroup().addTo(map);
   const drop=e=>{
+    const qn=document.getElementById('quickName');if(tmp&&qn&&qn.value.trim()){tmp.setLatLng(e.latlng);return}
     if(tmp)tmp.remove();
     tmp=L.marker(e.latlng,{icon:pinIcon('#ffffff',true),draggable:true}).addTo(map);
     const pop=()=>{const ll=tmp.getLatLng();tmp.bindPopup(`<div style="font-size:13px;margin-bottom:6px;color:var(--mute)">${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)} · drag pin to adjust</div><input id="quickName" placeholder="Name this spot, e.g. Grotto" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;color:var(--ink)"><button class="btn" id="saveHere" style="width:100%;margin-top:8px">Save spot</button>`,{className:'newpop',closeButton:true}).openPopup()};
     pop();tmp.on('dragend',pop);
   };
   map.on('click',drop);map.on('contextmenu',drop);
-  map.on('popupopen',()=>{const b=document.getElementById('saveHere');if(b)b.onclick=()=>{const ll=tmp.getLatLng();const nm=(document.getElementById('quickName').value||'').trim()||('Spot '+(spots.length+1));
+  map.on('popupopen',ev=>{const ap=ev.popup.getElement().querySelector('[data-addpop]');if(ap){L.DomEvent.disableClickPropagation(ev.popup.getElement());ap.onclick=()=>{map.closePopup();addPopular(+ap.dataset.addpop)};return}try{L.DomEvent.disableClickPropagation(ev.popup.getElement())}catch(_){};const qi=document.getElementById('quickName');if(qi)qi.addEventListener('keydown',k=>{if(k.key==='Enter'){k.preventDefault();document.getElementById('saveHere').click()}});const b=document.getElementById('saveHere');if(b)b.onclick=()=>{const ll=tmp.getLatLng();const nm=(document.getElementById('quickName').value||'').trim()||('Spot '+(spots.length+1));
     if(full())toggleFull();tmp.remove();tmp=null;quickSave(nm,ll.lat,ll.lng)}});
 }
 const full=()=>$('mapWrap').classList.contains('full');
 function toggleFull(){$('mapWrap').classList.toggle('full');$('fullBtn').textContent=full()?'✕':'⤢';setTimeout(()=>map&&map.invalidateSize(),60)}
 $('fullBtn').onclick=toggleFull;
+$('mySpotsList').addEventListener('click',e=>{const b=e.target.closest('[data-sid]');if(!b)return;if(b.dataset.sid===sel){openDlg(spot());return}sel=b.dataset.sid;store.set('sel',sel);data=null;dayKey=null;render();load(true);window.scrollTo({top:0,behavior:'smooth'})});
 $('popBtn').onclick=openPopular;$('popClose').onclick=()=>$('popDlg').classList.remove('open');$('popList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)addPopular(+b.dataset.i)});
 $('locBtn').onclick=()=>{if(!navigator.geolocation||!map)return;navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(me)me.remove();me=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#5aa9e6',fillOpacity:1}).addTo(map);map.setView(ll,16)},()=>{},{enableHighAccuracy:true,timeout:15000})};
 function drawPins(){
   if(!map)return;pins.clearLayers();
+  POPULAR.forEach((p,i)=>{if(spots.some(x=>x.name===p.name))return;
+    const c=L.circleMarker([p.lat,p.lon],{radius:7,color:p.mpa&&/No-take zone/.test(p.mpa)?'#e5604f':'#e3b93f',weight:3,fillColor:'#0b1620',fillOpacity:.9}).addTo(pins);
+    c.bindTooltip(p.name,{direction:'top',offset:[0,-8],className:'plabel'});
+    c.bindPopup(`<b style="font-size:15px">${esc(p.name)}</b><div class="small" style="color:var(--mute);margin:4px 0 8px">Popular dive spot · ${p.bottom==='rock'?'rocky reef':'rock and sand'}${p.mpa?`<br><span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</div><button class="btn" data-addpop="${i}" style="width:100%">Add to my spots</button>`,{className:'newpop'});
+    c.on('click',ev=>L.DomEvent.stopPropagation(ev));
+  });
   spots.forEach(x=>{
     let col='#8ea2b0';
     if(x.id===sel&&data){const b=best(dayKey,mode);const v=b?b.avg:0;col=mode==='cray'&&!crayOpen(dayKey)?'#8ea2b0':v>=65?'#3ccf8e':v>=40?'#e3b93f':'#e5604f'}
@@ -952,7 +970,7 @@ function drawPins(){
     m.on('click',ev=>{L.DomEvent.stopPropagation(ev);if(x.id===sel)return;sel=x.id;store.set('sel',sel);data=null;dayKey=null;$('logWhen').value='';render();load()});
   });
 }
-function centre(){if(map)map.setView([spot().lat,spot().lon],Math.max(map.getZoom(),14))}
+function centre(){if(map)map.setView([spot().lat,spot().lon],/\(sample\)$/.test(spot().name)?9:Math.max(map.getZoom(),14))}
 $('fitBtn').onclick=()=>{if(!map)return;if(spots.length<2){centre();return}map.fitBounds(L.latLngBounds(spots.map(x=>[x.lat,x.lon])).pad(.3))};
 function pickMap(lat,lon,close){
   if(!window.L)return;
@@ -991,7 +1009,9 @@ function toast(t){let d=document.getElementById('toast');if(!d){d=document.creat
 function quickSave(name,lat,lon,extra){
   const id='s'+Date.now();const sp={id,name,lat:+(+lat).toFixed(5),lon:+(+lon).toFixed(5),face:guessFace(lat,lon),bottom:'mix',base:8,...(extra||{})};
   spots=spots.filter(x=>!/\(sample\)$/.test(x.name));spots.push(sp);sel=id;store.set('spots',spots);store.set('sel',sel);
-  data=null;dayKey=null;render();load(true);toast(`${name} saved ✓ Tap ⚙ to set which way the sea is and the bottom type.`)}
+  data=null;dayKey=null;render();load(true);
+  const ok=(store.get('spots',[])||[]).some(x=>x.id===id);
+  toast(ok?`${name} saved ✓ Tap ⚙ to set which way the sea is and the bottom type.`:`Could not save ${name}: your browser is blocking storage. Open the app in Chrome (not private/incognito mode).`)}
 function reloadSpots(){const sp=store.get('spots',null);if(sp&&sp.length){spots=sp;sel=store.get('sel',spots[0].id);if(!spots.find(x=>x.id===sel))sel=spots[0].id;data=null;dayKey=null;render();load()}}
 // Popular dive spots (approximate positions: drag/edit to your exact entry point)
 const POPULAR=[
@@ -1018,11 +1038,15 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.bottom==='rock'?'Rocky reef':'Rock and sand'}, open sea to the ${p.face}${p.mpa?` · <span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
+const APP_VERSION='2026-12-16b';
+async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
+  if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
 setInterval(liveBadge,30e3);
 setInterval(()=>{if(document.visibilityState==='visible')load(true)},10*60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&Date.now()-data.at>2*60e3)load(true)});
 window.addEventListener('online',()=>load(true));
+checkUpdate();setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 render();load(true);
 }
 </script>
