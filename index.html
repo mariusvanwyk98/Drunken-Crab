@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1620">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-16c">
+<meta name="app-version" content="2026-12-16d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -259,7 +259,7 @@ button{cursor:pointer}
 </section>
 <p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
-<p class="foot">Drunken Crab version 2026-12-16c</p>
+<p class="foot">Drunken Crab version 2026-12-16d</p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -543,6 +543,18 @@ const nextCray=d=>CRAY_DAYS.find(x=>x>=d)||null;
 const LIM={swell:'swell (surge)',wind:'wind',visibility:'murky water',current:'strong current',safety:'rough sea',tide:'slow tide',light:'time of day',pressure:'air pressure'};
 const VSUB={'NOT HERE':'No West Coast rock lobster east of Cape Agulhas',CLOSED:'Crayfish season is closed today',GO:'Good conditions to dive',BORDERLINE:'Divable, but not great',"NO-GO":'Rather stay out of the water',GOOD:'Good time to fish',FAIR:'Worth a try',POOR:'Fish probably won\'t bite'};
 
+/* ---------- bait and rig tips (rod fishing) ---------- */
+const BAIT={
+ kob:h=>{const L=lightOf(h);return (L!=='day'||h.vis<=3)
+   ?'Whole sardine, or a chokka (squid) and sardine combo; live mullet if you can net some. Single 6/0–8/0 circle hook on a metre of soft leader, grapnel sinker on a sliding or pulley rig. Cast to the drop-off of the gully or channel.'
+   :'In daylight kob sit at the drop-off of gullies: a neat chokka bait on a longer hook snood looks more natural. Whole sardine also works. 6/0–8/0 hook, grapnel sinker.'},
+ gj:h=>'Fresh, firm red bait (old soft red bait washes off). Mussel works too: use a whole one or half, keeping the stomach on. Long-shank 1/0–2/0 hook, bait tied on with as little cotton as possible, hook buried with only the point showing. Cast into the white-water foam line behind the breakers.',
+ ws:h=>'Bloodworm or moonshine worm work best; white mussel, red bait and sand prawn also take them. Small, sharp hook on light line with a fluorocarbon leader. Fish the sandbanks next to white water or rocks.',
+ elf:h=>'A sardine fillet tied on with cotton, kept moving: cast and wind slowly through the wash. Elf have sharp teeth, so use a light wire trace or a ready-made shad trace. A live karanteen catches the big ones.',
+ bt:h=>'Sardine, chokka, mussel, worm or crab on a small hook and light line; chicken guts stay on well and beat the bait-stealers. Fish the gullies and tidal pools close in, and keep moving.',
+ mc:h=>`Red bait, red crab, crayfish tail or chokka on a strong hook. Keep the sinker above the hook knot so the long hook trace keeps it from snagging, and fish the gullies on the ${h.rising?'incoming tide, which is now':'incoming tide'}. They fight dirty around rocks, so use solid tackle.`,
+ gr:h=>'Live bait close to the shore: a live shad or mullet. Where you put it matters more than which live bait you use: river mouths and deep gullies next to sandbanks.'
+};
 /* ---------- species ---------- */
 const trap=(x,a,b,c,d)=>x==null?.6:x<=a||x>=d?0:x<b?(x-a)/(b-a):x<=c?1:(d-x)/(d-c);
 const lightOf=h=>{if(!h.sun)return h.light?'day':'night';const dr=Math.abs(h.t-h.sun.rise)/36e5,ds=Math.abs(h.t-h.sun.set)/36e5;return Math.min(dr,ds)<=1.5?'twilight':h.light?'day':'night'};
@@ -660,7 +672,7 @@ function render(){
     const parts=kind==='dive'?h.dParts:kind==='cray'?h.cParts:h.fParts;const lim=Object.entries(parts).sort((a,c)=>a[1]-c[1])[0];
     const seg=data.H.filter(x=>x.day===dayKey&&x.t>=b.s.t&&x.t<=b.e.t);
     const limVal={swell:`${h.he.toFixed(1)} m waves at the spot (up to ${Math.max(...seg.map(x=>x.he)).toFixed(1)} m)`,wind:`${Math.round(h.wind)} km/h (bursts to ${Math.round(Math.max(...seg.map(x=>x.gust)))})`,visibility:`only ~${h.vis.toFixed(1)} m visibility`,current:h.cur!=null?`${h.cur.toFixed(1)} m/s`:'',safety:`${h.he.toFixed(1)} m waves`,tide:kind==='cray'?(()=>{const lw=data.lows.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t));return `far from low tide${lw.length?' ('+lw.join(', ')+')':''}`})():'little water movement',light:'middle of the day',pressure:'pressure rising'}[lim[0]];
-    if(kind==='fish'&&h.fishWho){const sp=SPECIES.find(x=>x.name===h.fishWho&&x.tab==='fish');$('vLimit').textContent=`Best bet here: ${h.fishWho} · ${sp?sp.f(h).w[0]:''}`}else{$('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:(h.fishWho?`Best bet: ${h.fishWho} · `:''))+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;}
+    if(kind==='fish'&&h.fishWho){const sp=SPECIES.find(x=>x.name===h.fishWho&&x.tab==='fish');$('vLimit').textContent=`Best bet here: ${h.fishWho} · ${sp?sp.f(h).w[0]:''}`+(sp&&BAIT[sp.id]?`. Bait: ${BAIT[sp.id](h).split(/[.;:]/)[0].trim()}.`:'')}else{$('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:(h.fishWho?`Best bet: ${h.fishWho} · `:''))+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;}
   }else{$('vTime').textContent=kind==='cray'?'Not an open day':'No daylight window';$('vLimit').textContent=kind==='cray'?(nextCray(dayKey)?'Next open crayfish day: '+dayLabel(nextCray(dayKey))+', 08:00–16:00':'No more open days this season.'):''}
   // best of week
   let bw=null;data.days.forEach(d=>{const x=best(d,kind);if(x&&(!bw||x.avg>bw.avg))bw={...x,d}});
@@ -738,7 +750,7 @@ function render(){
     if(r.none)return `<div class="sp"><b>${esc(sp.name)}</b><span class="st closed" style="color:var(--mute)!important">Not here</span><div class="w">${esc(r.none)}</div></div>`;
     if(r.closed)return `<div class="sp"><b>${esc(sp.name)}</b><span class="st closed">${sp.id==='cr'?'Not an open day':'Closed season'}</span><div class="w">${sp.id==='cr'?'Only on the 12 official days':'You may not catch or keep them right now'}</div></div>`;
     const n=clamp(Math.round(r.v*5),0,5);
-    return `<div class="sp"><b>${esc(sp.name)}</b><span class="st">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span><div class="w">${esc(r.w.join(' · '))}</div>${n>0?`<div class="w" style="color:var(--ink)">Best around ${hm(r.h.t)}–${hm(r.h.t+2*3600e3)}</div>`:''}</div>`}).join('');
+    return `<div class="sp"><b>${esc(sp.name)}</b><span class="st">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span><div class="w">${esc(r.w.join(' · '))}</div>${n>0?`<div class="w" style="color:var(--ink)">Best around ${hm(r.h.t)}–${hm(r.h.t+2*3600e3)}</div>`:''}${n>0&&BAIT[sp.id]?`<details class="w" style="grid-column:1/-1"${n>=3?' open':''}><summary style="color:var(--gold);cursor:pointer">Bait and how to rig it</summary><div style="color:var(--ink);margin-top:4px">${esc(BAIT[sp.id](r.h))}</div></details>`:''}</div>`}).join('');
   // charts
   const C=kind==='cray'?[
     {t:'Waves at your spot, m',k:[['he','#5aa9e6',1]]},
@@ -844,6 +856,15 @@ document.getElementById('srcList').innerHTML=[
  ['Garrick are an east-coast fish, peak in winter','https://www.onwaterapp.com/za/species/leervis-za','onWater'],
  ['Garrick hunt best in turbulent surf','https://www.ecr.co.za/news/sport/fishing-report-durban-harbour-garrick','East Coast Radio'],
  ['Which fish are caught where around the Western Cape','https://www.westerncape.gov.za/fishing-western-cape','Western Cape Government'],
+ ['Kob baits and rigs: sardine/chokka combo, circle hooks, live mullet','https://thesardine.co.za/?p=1080299','The Sardine News'],
+ ['Kob at the drop-off of gullies by day; live mullet and chokka','https://anglingsa.blogspot.com/2010/03/target-species-traces-and-bait.html','Angling SA'],
+ ['Galjoen: fresh red bait is the benchmark bait','https://www.onwaterapp.com/za/species/galjoen-za','onWater'],
+ ['Galjoen rig: long-shank hook, little cotton, mussel with stomach','https://sealine.co.za/threads/hi-guys-i-need-some-tips-on-fishing-for-galjoen.6496/page-2','Sealine'],
+ ['White steenbras: bloodworm and moonshine worm','https://www.onwaterapp.com/za/species/white-steenbras-za','onWater'],
+ ['Shad/elf: moving sardine fillet bait on a shad trace','https://thesardine.co.za/?p=1061855','The Sardine News'],
+ ['Blacktail baits incl. chicken guts','https://www.onwaterapp.com/za/species/blacktail-za','onWater'],
+ ['Musselcracker and steenbras baits around Gansbaai','https://xplorio.com/gansbaai/en/blog/great-outdoors/76276/fishing-around-gansbaai-with-oubaas-lesch-top-angling-fish-','Xplorio Gansbaai'],
+ ['Garrick: live bait close to shore, location matters most','https://www.pressreader.com/south-africa/post-south-africa/20231108/282256670207251','The Post'],
  ['No-take zones in the Table Mountain National Park MPA','https://www.sanparks.org/parks/table-mountain/what-to-do/activities/fishing','SANParks'],
  ['Crayfish dates and limits 2026/27','https://www.timeout.com/cape-town/news/2027-dates-announced-120926','Time Out (from DFFE Gazette)']
 ].map(x=>`<li><span class="dot" style="background:var(--sea)"></span><span>${x[0]}. <a href="${x[1]}" style="color:var(--ink)">${x[2]}</a></span></li>`).join('');
@@ -1041,7 +1062,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.bottom==='rock'?'Rocky reef':'Rock and sand'}, open sea to the ${p.face}${p.mpa?` · <span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-16c';
+const APP_VERSION='2026-12-16d';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
