@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1620">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-16b">
+<meta name="app-version" content="2026-12-16c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -259,7 +259,7 @@ button{cursor:pointer}
 </section>
 <p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
-<p class="foot">Drunken Crab version 2026-12-16b</p>
+<p class="foot">Drunken Crab version 2026-12-16c</p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -466,6 +466,8 @@ function build(pack){
     h.visRaw=s.base*windF*rainF*upF/(1+.6*st);
   });
   H.forEach((h,i)=>{h.toHigh=highs.length?Math.min(...highs.map(k=>Math.abs(k-i))):99;h.rising=h.sl!=null&&H[i+1]&&H[i+1].sl!=null?H[i+1].sl>h.sl:null;h.month=+h.day.slice(5,7);h.md=h.day.slice(5)});
+  {const dr={};H.forEach(h=>{if(h.sl==null)return;const d=dr[h.day]||(dr[h.day]={lo:h.sl,hi:h.sl});d.lo=Math.min(d.lo,h.sl);d.hi=Math.max(d.hi,h.sl)});
+   H.forEach((h,i)=>{h.toLow=lows.length?Math.min(...lows.map(k=>Math.abs(k-i))):99;const d=dr[h.day];h.tideRank=d&&h.sl!=null?clamp(1-(h.sl-d.lo)/Math.max(d.hi-d.lo,.2),0,1):null})}
   const cal=calib(H);
   const slv=H.map(h=>h.sl).filter(v=>v!=null);const slLo=slv.length?Math.min(...slv):null,slHi=slv.length?Math.max(...slv):null;
   H.forEach((h,i)=>{
@@ -491,9 +493,10 @@ function build(pack){
     const sS=clamp(1-(h.he-1.5)/1.5,0,1)*clamp(1-(h.wind-25)/20,0,1);
     h.fParts={safety:sS,tide:sT,light:sL,pressure:sP};h.dp=dp;
     h.fish=Math.round(100*Math.sqrt(sS)*(.38*sT+.34*sL+.28*sP)*moonF(h.t));
-    let cT=.7;if(h.sl!=null&&slLo!=null){cT=clamp(1-(h.sl-slLo)/Math.max(slHi-slLo,.2),0,1);h.cParts.tide=cT}
+    // crayfish: low tide is best (shallow gullies easy to reach, less water moving). Mix of how low the water is today and how close to low tide.
+    let cT=.6;if(h.tideRank!=null){cT=clamp(.5*h.tideRank+.5*clamp(1-h.toLow/3,0,1),0,1);h.cParts.tide=cT}
     h.crayOpen=crayOpen(h.day)&&h.hr>=8&&h.hr<16;
-    h.cray=h.crayOpen?Math.round(100*h._csc*(.6+.4*cT)**.3*(h.cParts.current!=null?(.5+.5*h.cParts.current)**.5:1)):0;
+    h.cray=h.crayOpen?Math.round(100*h._csc*(.3+.7*cT)*(h.cParts.current!=null?(.5+.5*h.cParts.current)**.5:1)):0;
   });
   // rod fishing score = best of the fish that typically live at THIS spot (region + bottom), open season only
   {const fishSp=SPECIES.filter(x=>x.tab==='fish').map(sp=>({sp,fit:spotFit(sp,s)})).filter(x=>!x.fit.hide&&!x.fit.none&&x.fit.f>0);
@@ -588,7 +591,7 @@ const SPECIES=[
    const w=[h.he>=1.2?'turbulent surf, where they hunt best':'surf a bit calm for garrick',[6,7,8].includes(h.month)?'winter: their peak season':'peak season is winter (June–August)'];return{s,w}}},
  {id:'cr',tab:'cray',name:'Crayfish (kreef)',closed:md=>!CRAY_DAYS.some(d=>d.slice(5)===md),f:h=>{
    const s=h.crayOpen?h.cray/100:0;
-   const w=[h.surge<.6?'little surge, so crays are easier to find and reach':'surge: crays tuck deep into holes and it is risky to reach in',h.sl!=null?(h.rising?'tide rising':'tide falling'):'',h.vis<2?'very murky: you will be feeling in the dark':''].filter(Boolean);return{s,w}}}
+   const w=[h.sl!=null?(h.toLow<=1?'right around low tide, the best time':h.toLow<=2?'close to low tide':`${h.toLow} h from low tide (best right at low tide)`):'',h.surge<.6?'little surge, so crays are easier to find and reach':'surge: crays tuck deep into holes and it is risky to reach in',h.vis<2?'very murky: you will be feeling in the dark':''].filter(Boolean);return{s,w}}}
 ];
 function regionOf(s){
   const la=+s.lat,lo=+s.lon;
@@ -656,7 +659,7 @@ function render(){
     $('vTime').textContent=`${hm(b.s.t)}–${hm(b.e.t+3600e3)}`;
     const parts=kind==='dive'?h.dParts:kind==='cray'?h.cParts:h.fParts;const lim=Object.entries(parts).sort((a,c)=>a[1]-c[1])[0];
     const seg=data.H.filter(x=>x.day===dayKey&&x.t>=b.s.t&&x.t<=b.e.t);
-    const limVal={swell:`${h.he.toFixed(1)} m waves at the spot (up to ${Math.max(...seg.map(x=>x.he)).toFixed(1)} m)`,wind:`${Math.round(h.wind)} km/h (bursts to ${Math.round(Math.max(...seg.map(x=>x.gust)))})`,visibility:`only ~${h.vis.toFixed(1)} m visibility`,current:h.cur!=null?`${h.cur.toFixed(1)} m/s`:'',safety:`${h.he.toFixed(1)} m waves`,tide:kind==='cray'?'high tide makes the gullies deeper':'little water movement',light:'middle of the day',pressure:'pressure rising'}[lim[0]];
+    const limVal={swell:`${h.he.toFixed(1)} m waves at the spot (up to ${Math.max(...seg.map(x=>x.he)).toFixed(1)} m)`,wind:`${Math.round(h.wind)} km/h (bursts to ${Math.round(Math.max(...seg.map(x=>x.gust)))})`,visibility:`only ~${h.vis.toFixed(1)} m visibility`,current:h.cur!=null?`${h.cur.toFixed(1)} m/s`:'',safety:`${h.he.toFixed(1)} m waves`,tide:kind==='cray'?(()=>{const lw=data.lows.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t));return `far from low tide${lw.length?' ('+lw.join(', ')+')':''}`})():'little water movement',light:'middle of the day',pressure:'pressure rising'}[lim[0]];
     if(kind==='fish'&&h.fishWho){const sp=SPECIES.find(x=>x.name===h.fishWho&&x.tab==='fish');$('vLimit').textContent=`Best bet here: ${h.fishWho} · ${sp?sp.f(h).w[0]:''}`}else{$('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:(h.fishWho?`Best bet: ${h.fishWho} · `:''))+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;}
   }else{$('vTime').textContent=kind==='cray'?'Not an open day':'No daylight window';$('vLimit').textContent=kind==='cray'?(nextCray(dayKey)?'Next open crayfish day: '+dayLabel(nextCray(dayKey))+', 08:00–16:00':'No more open days this season.'):''}
   // best of week
@@ -700,7 +703,7 @@ function render(){
   if(selHr==null||!hs.find(y=>y.hr===selHr))selHr=h.hr;
   $('strip').innerHTML=Array.from({length:24},(_,k)=>{const x=hs.find(y=>y.hr===k);const v=x?x[kind]:0;return `<i data-h="${k}" class="${k===selHr?'sel':''}" style="background:${tcol(v)}" title="${pad(k)}:00 · ${v}"></i>`}).join('');
   const sh=hs.find(y=>y.hr===selHr)||h;
-  $('readout').textContent=kind==='cray'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · tide ${sh.sl!=null?sh.sl.toFixed(2)+' m':'?'} · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.crayOpen?sh.cray+'/100':'closed'}`:kind==='dive'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.dive}/100`:`${pad(sh.hr)}:00 · tide ${sh.sl!=null?sh.sl.toFixed(2)+' m':'unknown'} · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · ${sh.fish}/100`;
+  $('readout').textContent=kind==='cray'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · ${sh.sl!=null?(sh.toLow<=1?'low tide':sh.rising?'tide rising':'tide falling'):'tide ?'} · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.crayOpen?sh.cray+'/100':'closed'}`:kind==='dive'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.dive}/100`:`${pad(sh.hr)}:00 · tide ${sh.sl!=null?sh.sl.toFixed(2)+' m':'unknown'} · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · ${sh.fish}/100`;
   // right now
   {const cw=pack0&&pack0.wb&&pack0.wb.current||{},cm=pack0&&pack0.mo&&pack0.mo.current||{};
    const nh=data.H.reduce((a,h)=>Math.abs(h.t-data.now)<Math.abs(a.t-data.now)?h:a,data.H[0]);
@@ -763,7 +766,7 @@ function render(){
     visibility:`Underwater visibility: about ${h.vis.toFixed(1)} m. Worked out from the last day and a half of waves and wind${h.rain48>5?`, plus ${Math.round(h.rain48)} mm of rain`:''}${data.cal.n?` and corrected with your ${data.cal.n} logged dive${data.cal.n>1?'s':''}`:''}.`,
     current:`Current: ${h.cur!=null?h.cur.toFixed(1):'?'} m/s${h.curDir!=null?` flowing towards the ${compass(h.curDir)}`:''} (${h.cur<.3?'weak':h.cur<.6?'moderate':'strong'}). Over 0.5 m/s (about 1 knot) is tiring to swim against${kind==='cray'?' while you are holding onto rocks':''}.`,
     safety:`Sea: ${h.he.toFixed(1)} m waves and ${Math.round(h.wind)} km/h wind. Rough water makes fishing hard and unsafe on the rocks.`,
-    tide:h.sl==null?'No tide data here.':kind==='cray'?`Tide ${tideDir}${nextLo.length?', low tide at '+nextLo.join(' and '):''}. Lower water makes the shallow gullies easier to reach.`:`Tide ${tideDir}${nextHi.length?', high tide at '+nextHi.join(' and '):''}. Moving water stirs up food, so fish feed more.`,
+    tide:h.sl==null?'No tide data here.':kind==='cray'?`Tide ${tideDir}${nextLo.length?', low tide at '+nextLo.join(' and '):''}. Crayfish diving is best around low tide: the gullies are shallow, easier to reach and calmer.${nextLo.some(t=>t<'08:00'||t>='16:00')?' A low tide outside 08:00–16:00 doesn\'t count, because you may only dive for crays in those hours.':''}`:`Tide ${tideDir}${nextHi.length?', high tide at '+nextHi.join(' and '):''}. Moving water stirs up food, so fish feed more.`,
     light:`Time of day: fish feed most in the hour or so around sunrise and sunset${h.sun?` (${hm(h.sun.rise)} and ${hm(h.sun.set)})`:''}.`,
     pressure:`Air pressure ${h.dp<-.3?'is falling (weather changing), which often makes fish bite':h.dp>.5?'is rising (after a front), which often slows the bite':'is steady'}.`
   };
@@ -853,7 +856,7 @@ const GLOSS=[
  ['Bursts (gusts)','The strongest short blasts of wind, on top of the normal wind speed.'],
  ['How far you can see (visibility)','How many metres you can see underwater. Under 3 m is murky, 5 m is OK, 10 m or more is great. This is always an estimate; your own logs make it better.'],
  ['Current','How fast the water is flowing. 0.5 m/s is about a slow walking pace: tiring to swim against.'],
- ['Tide','The sea rising and falling twice a day. Fish feed more when the water is moving. Tide times here are rough; use official tide tables.'],
+ ['Tide','The sea rising and falling twice a day. Fish feed more when the water is moving; crayfish diving is best around low tide. Tide times here are rough unless you set the tide correction.'],
  ['Score','0 to 100. GO is 65 or more, BORDERLINE 40 to 64, NO-GO under 40. The best time is the stretch of hours with the highest score.'],
  ['How sure','How much the different forecast models agree, and how far ahead the day is. Low means the forecast could still change a lot: check again closer to the day.'],
  ['Cold water dropping fast (upwelling)','When the water suddenly gets colder, deep clean water has often come up. In the Cape this usually means clearer water.']
@@ -1038,7 +1041,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.bottom==='rock'?'Rocky reef':'Rock and sand'}, open sea to the ${p.face}${p.mpa?` · <span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-16b';
+const APP_VERSION='2026-12-16c';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
