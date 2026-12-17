@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17g">
+<meta name="app-version" content="2026-12-17h">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -269,7 +269,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17g</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17h</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -418,7 +418,7 @@ async function load(force){
 }
 const WAVE_MODELS=['best_match','ecmwf_wam025','meteofrance_wave','ncep_gfswave025'];
 const WIND_MODELS=['ecmwf_ifs025','gfs_seamless','icon_seamless','meteofrance_seamless','ukmo_seamless'];
-const MODEL_NAMES={best_match:'Open-Meteo blend',ecmwf_wam025:'ECMWF (Europe)',meteofrance_wave:'Météo-France',ncep_gfswave025:'NOAA (USA)',ecmwf_ifs025:'ECMWF (Europe)',gfs_seamless:'NOAA GFS (USA)',icon_seamless:'DWD ICON (Germany)',meteofrance_seamless:'Météo-France',ukmo_seamless:'UK Met Office'};
+const MODEL_NAMES={best_match:'Open-Meteo blend',marine_best_match:'Open-Meteo blend',ecmwf_wam025:'ECMWF (Europe)',meteofrance_wave:'Météo-France',ncep_gfswave025:'NOAA (USA)',ecmwf_ifs025:'ECMWF (Europe)',gfs_seamless:'NOAA GFS (USA)',icon_seamless:'DWD ICON (Germany)',meteofrance_seamless:'Météo-France',ukmo_seamless:'UK Met Office'};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 const wall=s=>{const[a,b]=s.split('T');const[y,mo,d]=a.split('-').map(Number);const[h,mi]=(b||'0:0').split(':').map(Number);return Date.UTC(y,mo-1,d,h,mi)};
 // collect a variable across models: returns {series:[[...per model]], models:[names]}
@@ -704,7 +704,7 @@ function render(){
     const parts=kind==='dive'?h.dParts:kind==='cray'?h.cParts:h.fParts;const lim=Object.entries(parts).sort((a,c)=>a[1]-c[1])[0];
     const seg=data.H.filter(x=>x.day===dayKey&&x.t>=b.s.t&&x.t<=b.e.t);
     const limVal={swell:`${h.he.toFixed(1)} m waves at the spot (up to ${Math.max(...seg.map(x=>x.he)).toFixed(1)} m)`,wind:`${Math.round(h.wind)} km/h (bursts to ${Math.round(Math.max(...seg.map(x=>x.gust)))})`,visibility:`only ~${h.vis.toFixed(1)} m visibility`,current:h.cur!=null?`${h.cur.toFixed(1)} m/s`:'',safety:`${h.he.toFixed(1)} m waves`,tide:kind==='cray'?(()=>{const lw=data.lows.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t));return `far from low tide${lw.length?' ('+lw.join(', ')+')':''}`})():'little water movement',light:'middle of the day',pressure:'pressure rising'}[lim[0]];
-    if(kind==='fish'&&h.fishWho){const sp=SPECIES.find(x=>x.name===h.fishWho&&x.tab==='fish');$('vLimit').textContent=`Best bet here: ${h.fishWho} · ${sp?sp.f(h).w[0]:''}`+(sp&&BAIT[sp.id]?`. Bait: ${BAIT[sp.id](h).split(/[.;:]/)[0].trim()}.`:'')}else{$('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:(h.fishWho?`Best bet: ${h.fishWho} · `:''))+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;}
+    if(kind!=='fish'&&(kind==='dive'?h.dParts:h.cParts)&&Math.min(...Object.values(kind==='dive'?h.dParts:h.cParts))>=.75){$('vLimit').textContent=`See ~${h.vis.toFixed(1)} m underwater · nothing major holding it back`}else if(kind==='fish'&&h.fishWho){const sp=SPECIES.find(x=>x.name===h.fishWho&&x.tab==='fish');$('vLimit').textContent=`Best bet here: ${h.fishWho} · ${sp?sp.f(h).w[0]:''}`+(sp&&BAIT[sp.id]?`. Bait: ${BAIT[sp.id](h).split(/[.;:]/)[0].trim()}.`:'')}else{$('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:(h.fishWho?`Best bet: ${h.fishWho} · `:''))+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;}
   }else{$('vTime').textContent=kind==='cray'?'Not an open day':'No daylight window';$('vLimit').textContent=kind==='cray'?(nextCray(dayKey)?'Next open crayfish day: '+dayLabel(nextCray(dayKey))+', 08:00–16:00':'No more open days this season.'):''}
   // best of week
   let bw=null;data.days.forEach(d=>{const x=best(d,kind);if(x&&(!bw||x.avg>bw.avg))bw={...x,d}});
@@ -1116,7 +1116,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17g';
+const APP_VERSION='2026-12-17h';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
