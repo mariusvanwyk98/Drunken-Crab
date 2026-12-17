@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1620">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-16d">
+<meta name="app-version" content="2026-12-17a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -172,7 +172,7 @@ button{cursor:pointer}
     <div class="layers" id="layers"></div>
   </div>
   <div class="maph"><span><b style="color:var(--ink)">Gold rings</b> are popular dive spots: tap one to add it. <b style="color:var(--ink)">Tap anywhere else</b> to drop your own pin, name it and save.</span></div>
-  <div style="padding:0 16px 14px"><button class="btn ghost" id="popBtn" style="width:100%">Browse popular dive spots</button></div>
+  <div style="padding:0 16px 14px"><button class="btn ghost" id="popBtn" style="width:100%">Browse recommended dive and fishing spots</button></div>
 </section>
 
 <style>
@@ -259,7 +259,7 @@ button{cursor:pointer}
 </section>
 <p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
-<p class="foot">Drunken Crab version 2026-12-16d</p>
+<p class="foot">Drunken Crab version 2026-12-17a</p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -291,7 +291,7 @@ button{cursor:pointer}
 </style>
 <style>.res-btn{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;color:var(--ink)}</style>
 <div class="dlg" id="popDlg"><div class="sheet">
-  <h2>Popular dive spots</h2>
+  <h2>Recommended dive and fishing spots</h2>
   <div class="hint" style="margin-top:0">Tap one to add it. Positions are approximate: drag the pin to your exact entry point afterwards. Spots inside a no-take zone are marked in red.</div>
   <div id="popList"></div>
   <div class="row"><button class="btn ghost" id="popClose" style="flex:1">Close</button></div>
@@ -649,7 +649,9 @@ function render(){
   $('spotName').textContent=s.name;
   $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face}`;
   $('mySpotsCount').textContent=`${spots.length} saved`;
-  $('mySpotsList').innerHTML=spots.map(x=>`<button class="res-btn" data-sid="${esc(x.id)}" style="${x.id===sel?'border-color:var(--gold)':''}"><b>${x.fav?'★ ':''}${esc(x.name)}</b>${x.id===sel?' <span class="small" style="color:var(--gold)">· showing</span>':''}<br><span class="small mute">${(+x.lat).toFixed(4)}, ${(+x.lon).toFixed(4)} · sea to the ${x.face}</span></button>`).join('');
+  const row=x=>`<button class="res-btn" data-sid="${esc(x.id)}" style="${x.id===sel?'border-color:var(--gold)':''}"><b>${x.fav?'★ ':''}${esc(x.name)}</b>${x.id===sel?' <span class="small" style="color:var(--gold)">· showing</span>':''}<br><span class="small mute">${x.rec?`Recommended by ${esc(x.src||'')}`:`${(+x.lat).toFixed(4)}, ${(+x.lon).toFixed(4)} · sea to the ${x.face}`}</span>${x.mpa?`<br><span class="small" style="color:var(--bad)">${esc(x.mpa)}</span>`:''}</button>`;
+  const grp=(t,arr)=>arr.length?`<h3 style="margin:14px 0 2px;font-size:14px;color:var(--gold)">${t}</h3>`+arr.map(row).join(''):'';
+  $('mySpotsList').innerHTML=grp('My own spots',spots.filter(x=>!x.rec))+grp('Recommended dive spots',spots.filter(x=>x.rec==='dive'))+grp('Recommended fishing spots',spots.filter(x=>x.rec==='fish'));
   $('spotSel').innerHTML=[...spots].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)).map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${x.fav?'★ ':''}${esc(x.name)}</option>`).join('');
   $('mDive').classList.toggle('on',mode==='dive');$('mCray').classList.toggle('on',mode==='cray');$('crayCard').hidden=mode!=='cray';$('mFish').classList.toggle('on',mode==='fish');
   if(typeof drawPins==='function'&&map){drawPins();if(map._spot!==sel){map._spot=sel;centre()}}
@@ -804,6 +806,7 @@ function render(){
   const ks=km(data.grid.sea,{lat:+s.lat,lon:+s.lon}),kw=km(data.grid.wx,{lat:+s.lat,lon:+s.lon});
   $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face} · ${BOTTOM_NAME[s.bottom||'mix']}`;
   const twins=spots.filter(o=>o.id!==s.id).filter(o=>{const c=store.get('cache2.'+o.id,null);const g=c&&(c.mo&&c.mo.latitude!=null?c.mo:c.mw);const mg=data.grid.sea;return g&&mg&&Math.abs(g.latitude-mg.lat)<1e-4&&Math.abs(g.longitude-mg.lon)<1e-4}).map(o=>o.name);
+  if(s.rec&&s.url){const a=document.getElementById('recSrc')||Object.assign(document.createElement('p'),{id:'recSrc',className:'foot'});a.innerHTML=`${s.rec==='dive'?'Dive':'Fishing'} spot recommended by ${esc(s.src)}: <a href="${esc(s.url)}" style="color:var(--ink)">source</a>. Position ${/approx|Fishing/.test(s.src)||s.rec==='fish'?'approximate: move the pin to your exact spot under ⚙':'from the SeaKeys dive-site register'}.`;$('gridNote').before(a)}else{const a=document.getElementById('recSrc');if(a)a.remove()}
   $('gridNote').textContent=(twins.length?`Note: ${twins.join(', ')} ${twins.length>1?'use':'uses'} the same sea forecast point as this spot, so waves, tide and current are the same. Differences come from which way each spot faces and what lives there. `:'')+`All numbers are for this spot. Sea data (waves, tide, current, water temperature) comes from the nearest sea forecast point${ks!=null?`, ${ks.toFixed(1)} km from your pin`:''}; wind and rain from ${kw!=null?`${kw.toFixed(1)} km away`:'your pin'}.${s.tideOff?` Tide times corrected by ${s.tideOff>0?'+':''}${s.tideOff} min to match the official tide table.`:' Tide times are not corrected yet: add today\'s official high tide in ⚙ → More settings.'}`;
   $('foot').textContent=`Live data: refreshed every time you open the app, every 10 minutes while it is open, and whenever you come back to it. Forecast models themselves update several times a day (wind hourly to 3-hourly, waves about twice a day), so the app always shows the newest run. Last fetched ${ago(data.at)}. Waves: average of ${data.waveModels.length} forecast models (${nm(data.waveModels)}). Wind: average of ${data.windModels.length} models (${nm(data.windModels)}). Rain, pressure, water temperature, current and tide: Open-Meteo. All data via Open-Meteo. Visibility and fish chances are estimates worked out from this data. Tides are rough near the coast, so use official tide tables. Always look at the water yourself and never dive alone.`;
 }
@@ -990,7 +993,7 @@ function drawPins(){
     let col='#8ea2b0';
     if(x.id===sel&&data){const b=best(dayKey,mode);const v=b?b.avg:0;col=mode==='cray'&&!crayOpen(dayKey)?'#8ea2b0':v>=65?'#3ccf8e':v>=40?'#e3b93f':'#e5604f'}
     const m=L.marker([x.lat,x.lon],{icon:pinIcon(x.id===sel?col:'#8ea2b0',x.id===sel)}).addTo(pins);
-    m.bindTooltip(x.name,{permanent:true,direction:'top',offset:[0,x.id===sel?-48:-40],className:'plabel'});
+    m.bindTooltip(x.name,{permanent:!x.rec||x.id===sel,direction:'top',offset:[0,x.id===sel?-48:-40],className:'plabel'});
     m.on('click',ev=>{L.DomEvent.stopPropagation(ev);if(x.id===sel)return;sel=x.id;store.set('sel',sel);data=null;dayKey=null;$('logWhen').value='';render();load()});
   });
 }
@@ -1039,38 +1042,49 @@ function quickSave(name,lat,lon,extra){
 function reloadSpots(){const sp=store.get('spots',null);if(sp&&sp.length){spots=sp;sel=store.get('sel',spots[0].id);if(!spots.find(x=>x.id===sel))sel=spots[0].id;data=null;dayKey=null;render();load()}}
 // Popular dive spots (approximate positions: drag/edit to your exact entry point)
 const POPULAR=[
- {name:"Miller's Point",lat:-34.2306,lon:18.4757,face:'E',bottom:'rock',area:'False Bay'},
- {name:'Castle Rocks',lat:-34.2408,lon:18.4772,face:'E',bottom:'rock',area:'False Bay',mpa:'No-take zone: scuba and sightseeing only, no spearfishing or crayfish'},
- {name:'Smitswinkel Bay',lat:-34.2650,lon:18.4680,face:'E',bottom:'rock',area:'False Bay',mpa:'Next to the Paulsberg no-take zone: check the boundary'},
- {name:'Windmill Beach',lat:-34.1990,lon:18.4560,face:'E',bottom:'rock',area:'False Bay',mpa:'Next to the Boulders no-take zone: check the boundary'},
- {name:"Gordon's Bay",lat:-34.1650,lon:18.8580,face:'SW',bottom:'mix',area:'False Bay'},
- {name:'Rooi-Els',lat:-34.2990,lon:18.8160,face:'W',bottom:'rock',area:'False Bay'},
- {name:'Pringle Bay',lat:-34.3480,lon:18.8260,face:'SW',bottom:'mix',area:'Overberg'},
- {name:'Oudekraal',lat:-33.9840,lon:18.3520,face:'W',bottom:'rock',area:'Atlantic',mpa:'Next to the Karbonkelberg no-take zone: check the boundary'},
- {name:'Llandudno',lat:-34.0060,lon:18.3380,face:'W',bottom:'mix',area:'Atlantic'},
- {name:'Kommetjie (Slangkop)',lat:-34.1390,lon:18.3170,face:'W',bottom:'rock',area:'Atlantic'},
- {name:'Scarborough',lat:-34.2010,lon:18.3720,face:'W',bottom:'mix',area:'Atlantic',mpa:'Cape of Good Hope no-take zone starts at the Scarborough fence'},
- {name:'Melkbosstrand',lat:-33.7270,lon:18.4400,face:'W',bottom:'mix',area:'West Coast'},
- {name:'Grotto Bay',lat:-33.5030,lon:18.3150,face:'W',bottom:'rock',area:'West Coast'},
- {name:'Yzerfontein',lat:-33.3430,lon:18.1480,face:'W',bottom:'rock',area:'West Coast'},
- {name:'Paternoster',lat:-32.8090,lon:17.8880,face:'W',bottom:'rock',area:'West Coast'},
- {name:'Hermanus (Old Harbour)',lat:-34.4210,lon:19.2440,face:'S',bottom:'rock',area:'Overberg'},
- {name:'Gansbaai',lat:-34.5800,lon:19.3480,face:'W',bottom:'rock',area:'Overberg'}
+ // DIVE: positions from the SeaKeys dive-site register (iNaturalist); recommendation sources listed per spot
+ {type:'dive',name:"Miller's Point",lat:-34.2305,lon:18.4739,face:'E',bottom:'rock',area:'False Bay',src:'Time Out Cape Town; SA-Venues snorkel & freedive guide',url:'https://blog.sa-venues.com/provinces/western-cape/snorkelling-and-free-diving-in-cape-town/'},
+ {type:'dive',name:'A-Frame',lat:-34.2078,lon:18.4624,face:'E',bottom:'rock',area:'False Bay',src:'Travelstart dive guide; ScubaBoard local divers',url:'https://www.travelstart.co.za/blog/?p=16722',mpa:'Close to the Boulders area of the MPA: check the boundary before spearing'},
+ {type:'dive',name:'Windmill Beach',lat:-34.2008,lon:18.4577,face:'E',bottom:'rock',area:'False Bay',src:'Time Out Cape Town; SA-Venues',url:'https://www.timeout.com/cape-town/things-to-do/your-ultimate-guide-to-snorkelling-and-scuba-diving-in-cape-town',mpa:'Next to the Boulders no-take zone: check the boundary before spearing'},
+ {type:'dive',name:"Long Beach (Simon's Town)",lat:-34.1870,lon:18.4270,face:'E',bottom:'sand',area:'False Bay',src:'Time Out Cape Town',url:'https://www.timeout.com/cape-town/things-to-do/your-ultimate-guide-to-snorkelling-and-scuba-diving-in-cape-town'},
+ {type:'dive',name:'Glencairn Quarry',lat:-34.1565,lon:18.4402,face:'E',bottom:'rock',area:'False Bay',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
+ {type:'dive',name:'Bikini Beach (Gordon\'s Bay)',lat:-34.1654,lon:18.8582,face:'SW',bottom:'mix',area:'False Bay',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
+ {type:'dive',name:'Blousteen (Rooi-Els)',lat:-34.2743,lon:18.8352,face:'W',bottom:'rock',area:'False Bay',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
+ {type:'dive',name:'Rooi-Els Point',lat:-34.2952,lon:18.8127,face:'W',bottom:'rock',area:'False Bay',src:'Wikivoyage Cape dive guide',url:'https://en.wikivoyage.org/wiki/Rooi-els_Point'},
+ {type:'dive',name:'Oudekraal (Coral Gardens)',lat:-33.9878,lon:18.3471,face:'W',bottom:'rock',area:'Atlantic',src:'Travelstart dive guide; SeaKeys',url:'https://www.travelstart.co.za/blog/?p=16722',mpa:'Next to the Karbonkelberg no-take zone: check the boundary before spearing'},
+ {type:'dive',name:'Logies Bay (Llandudno)',lat:-34.0042,lon:18.3422,face:'W',bottom:'rock',area:'Atlantic',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
+ {type:'dive',name:'Grotto Bay',lat:-33.5030,lon:18.3150,face:'W',bottom:'rock',area:'West Coast',src:'DeeperBlue forum, local divers (position approximate)',url:'https://forums.deeperblue.com/threads/diving-in-south-africa.18033/page-2'},
+ // FISH: recommended by the Western Cape Government, local media and fishing guides (positions approximate: move the pin to your exact rock or beach)
+ {type:'fish',name:'Rooikrans (Cape Point)',lat:-34.3412,lon:18.4740,face:'E',bottom:'rock',area:'False Bay',src:'Western Cape Government; Cape Town ETC; ShowMe',url:'https://www.capetownetc.com/?p=254473',warn:'Dangerous ledges in big swell: anglers have been washed off'},
+ {type:'fish',name:'Kalk Bay harbour wall',lat:-34.1292,lon:18.4505,face:'E',bottom:'mix',area:'False Bay',src:'Fishing Reminder (False Bay hotspots)',url:'https://www.fishingreminder.com/fishing-spots/za/western-cape'},
+ {type:'fish',name:'Strandfontein / Swartklip',lat:-34.0880,lon:18.5570,face:'S',bottom:'sand',area:'False Bay',src:'TurtleSA Cape Town fishing guide; FishingBooker',url:'https://ftp.turtlesa.com/fishing.html'},
+ {type:'fish',name:"Gordon's Bay",lat:-34.1600,lon:18.8650,face:'SW',bottom:'mix',area:'False Bay',src:'Fishing Reminder (False Bay hotspots)',url:'https://www.fishingreminder.com/fishing-spots/za/western-cape'},
+ {type:'fish',name:'Kommetjie Bay',lat:-34.1380,lon:18.3250,face:'W',bottom:'mix',area:'Atlantic',src:'Western Cape Government',url:'https://www.westerncape.gov.za/fishing-western-cape'},
+ {type:'fish',name:'Clifton',lat:-33.9391,lon:18.3704,face:'W',bottom:'mix',area:'Atlantic',src:'FishingBooker Cape Town guide',url:'https://fishingbooker.com/blog/?p=54083'},
+ {type:'fish',name:'Bloubergstrand',lat:-33.8000,lon:18.4630,face:'W',bottom:'sand',area:'West Coast',src:'Fishing Reminder',url:'https://www.fishingreminder.com/fishing-times/africa/south-africa/province-of-the-western-cape'},
+ {type:'fish',name:'Melkbosstrand',lat:-33.7270,lon:18.4400,face:'W',bottom:'mix',area:'West Coast',src:'Western Cape Government; Cape Town ETC',url:'https://www.westerncape.gov.za/fishing-western-cape'},
+ {type:'fish',name:'Struisbaai',lat:-34.8040,lon:20.0570,face:'S',bottom:'mix',area:'Overberg',src:'Fishing Reminder (top saltwater spot)',url:'https://www.fishingreminder.com/fishing-spots/za/western-cape'}
 ];
 function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel=spots.find(x=>x.name===p.name).id;store.set('sel',sel);data=null;dayKey=null;render();load(true);return}
-  quickSave(p.name,p.lat,p.lon,{face:p.face,bottom:p.bottom,mpa:p.mpa||null});$('popDlg').classList.remove('open')}
+  quickSave(p.name,p.lat,p.lon,{face:p.face,bottom:p.bottom,mpa:p.mpa||p.warn||null,rec:p.type,src:p.src,url:p.url});$('popDlg').classList.remove('open')}
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
-  $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.bottom==='rock'?'Rocky reef':'Rock and sand'}, open sea to the ${p.face}${p.mpa?` · <span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</span></button>`).join('')).join('');
+  $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-16d';
+const APP_VERSION='2026-12-17a';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
+function addRecommended(){if(store.get('recAdded2',false))return;let n=0;
+  POPULAR.forEach((p,i)=>{if(spots.some(x=>x.name===p.name||(Math.abs(x.lat-p.lat)<.002&&Math.abs(x.lon-p.lon)<.002)))return;
+    spots.push({id:'r'+i+'_'+Date.now(),name:p.name,lat:p.lat,lon:p.lon,face:p.face,bottom:p.bottom,base:8,mpa:p.mpa||p.warn||null,rec:p.type,src:p.src,url:p.url});n++});
+  spots=spots.filter(x=>!/\(sample\)$/.test(x.name)||spots.length===1);
+  if(!spots.find(x=>x.id===sel)){sel=(spots.find(x=>!x.rec)||spots[0]).id;store.set('sel',sel)}
+  store.set('spots',spots);store.set('recAdded2',true);if(n)setTimeout(()=>toast(`${n} recommended dive and fishing spots added to My spots`),800)}
 function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
 setInterval(liveBadge,30e3);
 setInterval(()=>{if(document.visibilityState==='visible')load(true)},10*60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&Date.now()-data.at>2*60e3)load(true)});
 window.addEventListener('online',()=>load(true));
-checkUpdate();setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+addRecommended();checkUpdate();setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 render();load(true);
 }
 </script>
