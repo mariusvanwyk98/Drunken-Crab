@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17h">
+<meta name="app-version" content="2026-12-17k">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -37,7 +37,7 @@ button{cursor:pointer}
 .ib{background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:14px;min-width:46px;height:46px;font-size:20px}
 .hero h1{font-size:44px;line-height:1.05;margin:22px 0 4px;font-weight:700;letter-spacing:-.5px}
 .seg{display:flex;background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:16px;width:max-content}
-.seg button{border:0;background:none;padding:10px 13px;border-radius:999px;font-weight:600;color:var(--mute)}
+.seg button{border:0;background:none;padding:10px 12px;border-radius:999px;font-weight:600;color:var(--mute)}
 .seg button.on{background:var(--gold);color:#1a1405}
 </style>
 <header class="hero"><div class="in">
@@ -58,9 +58,10 @@ button{cursor:pointer}
   <button class="ib" id="shareBtn" aria-label="Share summary" style="height:34px;min-width:40px;font-size:17px;margin-left:6px;vertical-align:middle">↗</button>
   <div class="small" id="alertBanner" style="display:none;margin-top:10px;background:var(--gold);color:#1a1405;border-radius:14px;padding:10px 14px;font-weight:600"></div>
   <div class="seg" role="tablist">
-    <button id="mDive" class="on">Spearfishing</button>
+    <button id="mDive" class="on">Spear</button>
     <button id="mCray">Crayfish</button>
-    <button id="mFish">Rod fishing</button>
+    <button id="mFish">Rod</button>
+    <button id="mBoat">Boat</button>
   </div>
 </div></header>
 
@@ -111,6 +112,13 @@ button{cursor:pointer}
 .sp .t{font-size:13px;color:var(--ink);text-align:right}
 .closed{color:var(--bad)!important;letter-spacing:0!important;font-size:13px}
 </style>
+<section data-tab="fish" class="card" id="finder">
+  <h2 class="ch2">Find a fish</h2>
+  <div class="small mute" style="margin-top:2px">Type the fish you want. The app checks all your spots for the next 7 days and tells you the best day, time and spot.</div>
+  <div class="row"><input id="fq" list="fqList" placeholder="e.g. yellowtail, kob, galjoen, kreef" autocomplete="off"><button class="btn" id="fqBtn">Find</button></div>
+  <datalist id="fqList"></datalist>
+  <div id="fqOut"></div>
+</section>
 <section data-tab="fish" class="card" id="recCard">
   <h2 class="ch2">Recommended times</h2>
   <div class="small mute" style="margin-top:2px" id="recSub"></div>
@@ -269,7 +277,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17h</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17k</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -434,8 +442,13 @@ const circ=(a,w)=>{let x=0,y=0,n=0;a.forEach((d,i)=>{if(d==null)return;const ww=
 let pack0=null;
 function build(pack){
   if(!pack.mw){return}
-  pack0=pack;
-  const {mw,mo,ww,wb}=pack;const s=spot();
+  pack0=pack;const r=compute(pack,spot());
+  if(r.error){showError(r.error);return}
+  data=r;if(!dayKey||!data.days.includes(dayKey))dayKey=data.days[0];
+  render();
+}
+function compute(pack,s){
+  const {mw,mo,ww,wb}=pack;
   const off=(wb.utc_offset_seconds||0)*1000;
   const now=Date.now()+off;
   const idx=res=>{const o={};(res.hourly.time||[]).forEach((t,i)=>o[t]=i);return o};
@@ -463,7 +476,7 @@ function build(pack){
       cur:k!=null&&mo.hourly.ocean_current_velocity?.[k]!=null?mo.hourly.ocean_current_velocity[k]/3.6:null,curDir:k!=null?mo.hourly.ocean_current_direction?.[k]??null:null,
       pres:wb.hourly.surface_pressure[b],rain:wb.hourly.precipitation?.[b]??0});
   });
-  if(!H.length||H.every(h=>h.wave==null)){showError('No sea data at this exact point. Tap ⚙ and move the pin a little further out over the water.');return}
+  if(!H.length||H.every(h=>h.wave==null)){return{error:'No sea data at this exact point. Tap ⚙ and move the pin a little further out over the water.'}}
   ['wave','wdir','per','swH','swP','swD','wwH','sst','sl','wind','gust','windDir','pres','cur','curDir'].forEach(k=>{if(H.every(h=>h[k]==null))return;let last=null;H.forEach(h=>{if(h[k]==null)h[k]=last;else last=h[k]});let nx=null;for(let i=H.length-1;i>=0;i--){if(H[i][k]==null)H[i][k]=nx;else nx=H[i][k]}});
   {const off=Math.round((s.tideOff||0)/60);if(off){const sl=H.map(h=>h.sl);H.forEach((h,i)=>{const j=i-off;h.sl=j>=0&&j<sl.length?sl[j]:null});}}
   const expo=d=>d==null?.6:Math.max(.15,(1+Math.cos(angDiff(d,face)*Math.PI/180))/2);
@@ -493,7 +506,7 @@ function build(pack){
   H.forEach((h,i)=>{h.toHigh=highs.length?Math.min(...highs.map(k=>Math.abs(k-i))):99;h.rising=h.sl!=null&&H[i+1]&&H[i+1].sl!=null?H[i+1].sl>h.sl:null;h.month=+h.day.slice(5,7);h.md=h.day.slice(5)});
   {const dr={};H.forEach(h=>{if(h.sl==null)return;const d=dr[h.day]||(dr[h.day]={lo:h.sl,hi:h.sl});d.lo=Math.min(d.lo,h.sl);d.hi=Math.max(d.hi,h.sl)});
    H.forEach((h,i)=>{h.toLow=lows.length?Math.min(...lows.map(k=>Math.abs(k-i))):99;const d=dr[h.day];h.tideRank=d&&h.sl!=null?clamp(1-(h.sl-d.lo)/Math.max(d.hi-d.lo,.2),0,1):null})}
-  const cal=calib(H);
+  const cal=calib(H,s.id);
   const slv=H.map(h=>h.sl).filter(v=>v!=null);const slLo=slv.length?Math.min(...slv):null,slHi=slv.length?Math.max(...slv):null;
   H.forEach((h,i)=>{
     h.vis=clamp(h.visRaw*cal.f,.3,40);
@@ -521,6 +534,8 @@ function build(pack){
     // crayfish: low tide is best (shallow gullies easy to reach, less water moving). Mix of how low the water is today and how close to low tide.
     let cT=.6;if(h.tideRank!=null){cT=clamp(.5*h.tideRank+.5*clamp(1-h.toLow/3,0,1),0,1);h.cParts.tide=cT}
     h.crayOpen=crayOpen(h.day)&&h.hr>=8&&h.hr<16;
+    {const bW=clamp(1-(h.wind-12)/16,0,1)*(h.gust>35?.5:h.gust>28?.8:1);const op=h.wave??0,steep=op/Math.max(h.per||8,4);const bS=clamp(1-(op-1.2)/1.6,0,1)*(steep>.18?.6:1);
+     h.bParts={wind:bW,sea:bS};h.boat=h.light?Math.round(100*Math.sqrt(bW*bS)):0}
     h.cray=h.crayOpen?Math.round(100*h._csc*(.3+.7*cT)*(h.cParts.current!=null?(.5+.5*h.cParts.current)**.5:1)):0;
   });
   // rod fishing score = best of the fish that typically live at THIS spot (region + bottom), open season only
@@ -539,15 +554,13 @@ function build(pack){
     const agree=Math.max(ws,wi)<.3?'the forecast models agree':Math.max(ws,wi)<.6?'the forecast models differ a bit':'the forecast models disagree';
     conf[d]={lvl,why:(nm<2&&nmw<2?'only one forecast model available':agree)+(di>=4?', and it is several days away':'')}});
   const grid=(r)=>r&&r.latitude!=null?{lat:r.latitude,lon:r.longitude}:null;
-  data={grid:{sea:grid(mo)||grid(mw),wx:grid(wb)},H,days,highs,lows,now,cal,conf,at:pack.at,todayKey,waveModels:[...waveModels],windModels:[...windModels]};
-  if(!dayKey||!days.includes(dayKey))dayKey=days[0];
-  render();
+  return{grid:{sea:grid(mo)||grid(mw),wx:grid(wb)},H,days,highs,lows,now,cal,conf,at:pack.at,todayKey,waveModels:[...waveModels],windModels:[...windModels]};
 }
 function moonAge(t){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14);return(((t-ref)/864e5)%syn+syn)%syn}
 function moonF(t){const a=moonAge(t);const d=Math.min(a,Math.abs(a-14.77),29.53-a);return d<=2?1.08:d<=4?1:.93}
 function moonName(t){const a=moonAge(t);return a<1.85?'New moon':a<7.4?'Waxing crescent':a<9.2?'First quarter':a<14?'Waxing gibbous':a<15.8?'Full moon':a<21.2?'Waning gibbous':a<23?'Last quarter':a<27.7?'Waning crescent':'New moon'}
-function calib(H){
-  const L=logs();let sw=0,sl=0,n=0;const nowT=Date.now();
+function calib(H,sid){
+  const L=store.get('logs.'+(sid||sel),[]);let sw=0,sl=0,n=0;const nowT=Date.now();
   L.forEach(l=>{let pred=l.pred;if(pred==null){const h=H.find(x=>Math.abs(x.t-l.t)<=1800e3);if(h&&h.visRaw)pred=h.visRaw}
     if(pred&&l.obs>0){const age=Math.abs(nowT-l.t)/864e5;const w=Math.pow(.5,age/90);sl+=w*Math.log(l.obs/pred);sw+=w;n++}});
   if(!n)return{f:1,n:0};
@@ -556,7 +569,7 @@ function calib(H){
 /* ---------- scoring helpers ---------- */
 function best(day,kind){
   const hs=data.H.filter(h=>h.day===day);const w=kind==='fish'?2:3;let b=null;
-  for(let i=0;i+w<=hs.length;i++){const seg=hs.slice(i,i+w);if(kind==='dive'&&!seg.every(h=>h.light))continue;if(kind==='cray'&&!seg.every(h=>h.crayOpen))continue;
+  for(let i=0;i+w<=hs.length;i++){const seg=hs.slice(i,i+w);if((kind==='dive'||kind==='boat')&&!seg.every(h=>h.light))continue;if(kind==='cray'&&!seg.every(h=>h.crayOpen))continue;
     const avg=seg.reduce((a,h)=>a+h[kind],0)/w;if(!b||avg>b.avg)b={avg:Math.round(avg),s:seg[0],e:seg[w-1],mid:seg[Math.floor(w/2)]}}
   return b;
 }
@@ -566,7 +579,7 @@ const hm=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMin
 const dayLabel=d=>{const t=wall(d+'T00:00');const x=new Date(t);return DOW[x.getUTCDay()]+' '+x.getUTCDate()+' '+MON[x.getUTCMonth()]};
 const mapsUrl=(x,dir)=>dir?`https://www.google.com/maps/dir/?api=1&destination=${(+x.lat).toFixed(5)},${(+x.lon).toFixed(5)}`:`https://www.google.com/maps/search/?api=1&query=${(+x.lat).toFixed(5)},${(+x.lon).toFixed(5)}`;
 const nextCray=d=>CRAY_DAYS.find(x=>x>=d)||null;
-const LIM={swell:'swell (surge)',wind:'wind',visibility:'murky water',current:'strong current',safety:'rough sea',tide:'slow tide',light:'time of day',pressure:'air pressure'};
+const LIM={sea:'sea too rough for a small boat',swell:'swell (surge)',wind:'wind',visibility:'murky water',current:'strong current',safety:'rough sea',tide:'slow tide',light:'time of day',pressure:'air pressure'};
 const VSUB={'NOT HERE':'No West Coast rock lobster east of Cape Agulhas',CLOSED:'Crayfish season is closed today',GO:'Good conditions to dive',BORDERLINE:'Divable, but not great',"NO-GO":'Rather stay out of the water',GOOD:'Good time to fish',FAIR:'Worth a try',POOR:'Fish probably won\'t bite'};
 
 /* ---------- bait and rig tips (rod fishing) ---------- */
@@ -579,6 +592,11 @@ const BAIT={
  elf:h=>'A sardine fillet tied on with cotton, kept moving: cast and wind slowly through the wash. Elf have sharp teeth, so use a light wire trace or a ready-made shad trace. A live karanteen catches the big ones.',
  bt:h=>'Sardine, chokka, mussel, worm or crab on a small hook and light line; chicken guts stay on well and beat the bait-stealers. Fish the gullies and tidal pools close in, and keep moving.',
  mc:h=>`Red bait, red crab, crayfish tail or chokka on a strong hook. Keep the sinker above the hook knot so the long hook trace keeps it from snagging, and fish the gullies on the ${h.rising?'incoming tide, which is now':'incoming tide'}. They fight dirty around rocks, so use solid tackle.`,
+ ytb:h=>'Metal jigs worked fast, or a sardine on a strong hook. Watch for diving seabirds: they show where the yellowtail are pushing baitfish to the surface.',
+ snk:h=>'Snoek have razor-sharp teeth, so use a short wire or heavy trace. Sardine or chokka strips, or snoek lures and feathers.',
+ tun:h=>'Trolled lures offshore. Usually done on a charter, because it means running 30–80 km out.',
+ rrb:h=>'Chokka or sardine on a bottom rig over the reef. Use enough lead to hold the bottom.',
+ kbb:h=>'Live bait works best (in False Bay boat anglers mainly use live bait for kob and geelbek), otherwise chokka or a whole sardine on the bottom.',
  gt:h=>'Sand prawn or bloodworm (both found on the sand banks in estuaries like the Breede) on a small hook and light line. Fish the sand flats and channel edges on the incoming tide.',
  gr:h=>'Live bait close to the shore: a live shad or mullet. Where you put it matters more than which live bait you use: river mouths and deep gullies next to sandbanks.'
 };
@@ -631,6 +649,21 @@ const SPECIES=[
  {id:'gt',tab:'fish',name:'Spotted grunter',f:h=>{
    const s=Math.sqrt(h.fParts.safety)*(h.rising?1:.6)*trap(h.vis,1,2.5,40,41)*([10,11,12,1,2,3,4].includes(h.month)?1:.7)*({twilight:1,day:.85,night:.5}[lightOf(h)]);
    const w=['estuary and sand-flat fish',h.rising?'incoming tide pushing onto the flats':'falling tide (best on the incoming tide)'];return{s,w}}},
+ {id:'ytb',tab:'boat',name:'Yellowtail',f:h=>{const L=lightOf(h);
+   const s=(h.boat/100)*trap(h.sst,12.5,15,21,24)*trap(h.vis,2.5,6,40,41)*(h.sstDrop<-1.5?.4:1)*([10,11,12,1,2,3,4,5].includes(h.month)?1:.5)*({twilight:1,day:.85,night:0}[L]);
+   const w=[(h.sst??15)>=15?`water ${h.sst!=null?h.sst.toFixed(0):'?'} °C (they like 15 °C+)`:`water only ${h.sst!=null?h.sst.toFixed(0):'?'} °C, they prefer 15 °C+`,h.vis>=6?'clean water':'water not very clean: they like clean blue water','look for diving seabirds over baitfish'];return{s,w}}},
+ {id:'snk',tab:'boat',name:'Snoek',f:h=>{const L=lightOf(h);
+   const s=(h.boat/100)*([5,6,7,8,9,10].includes(h.month)?1:.45)*({twilight:1,day:.8,night:0}[L]);
+   const w=[[5,6,7,8,9,10].includes(h.month)?'winter: snoek run season':'out of their main winter run','often found on current lines and colour changes'];return{s,w}}},
+ {id:'tun',tab:'boat',name:'Tuna',f:h=>{
+   const s=(h.boat/100)*([11,12,1,2,3,4,5,6].includes(h.month)?1:.4)*(h.light?1:0)*clamp(1-(h.wave-1.5)/1.5,0,1);
+   const w=['offshore, 30–80 km out',[11,12,1,2,3,4,5,6].includes(h.month)?'November–June, when warm Agulhas water is close':'out of the main season (November–June)'];return{s,w}}},
+ {id:'rrb',tab:'boat',name:'Red roman',f:h=>{const L=lightOf(h);
+   const s=(h.boat/100)*trap(h.sst,11,13,21,24)*(h.sstDrop<-1.5?.5:1)*({twilight:.8,day:1,night:.1}[L]);
+   const w=['reef fish, bottom fishing over rocky reef',(h.sst??13)>=13?'water warm enough':'cold water slows them'];return{s,w}}},
+ {id:'kbb',tab:'boat',name:'Kob',f:h=>{const L=lightOf(h);
+   const s=(h.boat/100)*([10,11,12,1,2,3,4].includes(h.month)?1:.6)*({night:.6,twilight:1,day:.7}[L]);
+   const w=[[10,11,12,1,2,3,4].includes(h.month)?'summer: kob season in False Bay':'off season',L==='twilight'?'low light, a good time':'best at dawn and dusk'];return{s,w}}},
  {id:'cr',tab:'cray',name:'Crayfish (kreef)',closed:md=>!CRAY_DAYS.some(d=>d.slice(5)===md),f:h=>{
    const s=h.crayOpen?h.cray/100:0;
    const w=[h.sl!=null?(h.toLow<=1?'right around low tide, the best time':h.toLow<=2?'close to low tide':`${h.toLow} h from low tide (best right at low tide)`):'',h.surge<.6?'little surge, so crays are easier to find and reach':'surge: crays tuck deep into holes and it is risky to reach in',h.vis<2?'very murky: you will be feeling in the dark':''].filter(Boolean);return{s,w}}}
@@ -647,10 +680,10 @@ const REGION_NAME_={};const REGION_NAME={west:'West Coast / Atlantic side',false
 const BOTTOM_NAME={rock:'rocky reef',mix:'rock and sand',sand:'sandy beach'};
 const HAB={gt:{rock:0,mix:.6,sand:1},btd:{rock:1,mix:.9,sand:.15},mcd:{rock:1,mix:.8,sand:.2},bt:{rock:1,mix:1,sand:.3},mc:{rock:1,mix:.9,sand:.3},gr:{rock:.7,mix:1,sand:1},yt:{rock:1,mix:1,sand:.5},rr:{rock:1,mix:.8,sand:.15},ht:{rock:1,mix:.8,sand:.2},gjd:{rock:1,mix:1,sand:.5},kob:{rock:.5,mix:1,sand:1},gj:{rock:1,mix:1,sand:.6},ws:{rock:.7,mix:1,sand:1},elf:{rock:.8,mix:1,sand:1},cr:{rock:1,mix:.7,sand:0}};
 const REGION_P={
- west:{gt:.3,yt:.5,rr:.7,ht:1,gjd:1,btd:1,mcd:.4,kob:.15,gj:1,ws:1,elf:.6,bt:1,mc:.4,gr:0,cr:1},
- falsebay:{gt:0,yt:1,rr:1,ht:1,gjd:1,btd:1,mcd:.7,kob:1,gj:1,ws:1,elf:1,bt:1,mc:.7,gr:0,cr:1},
- south:{gt:.5,yt:.8,rr:1,ht:1,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:.4,cr:1},
- east:{gt:1,yt:.6,rr:1,ht:.5,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:1,cr:0},
+ west:{ytb:.6,snk:1,tun:.8,rrb:.7,kbb:.15,gt:.3,yt:.5,rr:.7,ht:1,gjd:1,btd:1,mcd:.4,kob:.15,gj:1,ws:1,elf:.6,bt:1,mc:.4,gr:0,cr:1},
+ falsebay:{ytb:1,snk:.7,tun:.6,rrb:1,kbb:1,gt:0,yt:1,rr:1,ht:1,gjd:1,btd:1,mcd:.7,kob:1,gj:1,ws:1,elf:1,bt:1,mc:.7,gr:0,cr:1},
+ south:{ytb:.8,snk:.8,tun:.6,rrb:1,kbb:1,gt:.5,yt:.8,rr:1,ht:1,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:.4,cr:1},
+ east:{ytb:.6,snk:.3,tun:.4,rrb:1,kbb:1,gt:1,yt:.6,rr:1,ht:.5,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:1,cr:0},
  other:{}
 };
 function spotFit(sp,s){
@@ -683,7 +716,7 @@ function render(){
   const grp=(t,arr)=>arr.length?`<h3 style="margin:14px 0 2px;font-size:14px;color:var(--gold)">${t}</h3>`+arr.map(row).join(''):'';
   $('mySpotsList').innerHTML=grp('My own spots',spots.filter(x=>!x.rec))+grp('Recommended dive spots',spots.filter(x=>x.rec==='dive'))+grp('Recommended fishing spots',spots.filter(x=>x.rec==='fish'));
   $('spotSel').innerHTML=[...spots].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)).map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${x.fav?'★ ':''}${esc(x.name)}</option>`).join('');
-  $('mDive').classList.toggle('on',mode==='dive');$('mCray').classList.toggle('on',mode==='cray');$('crayCard').hidden=mode!=='cray';$('mFish').classList.toggle('on',mode==='fish');
+  $('mDive').classList.toggle('on',mode==='dive');$('mBoat').classList.toggle('on',mode==='boat');$('mCray').classList.toggle('on',mode==='cray');$('crayCard').hidden=mode!=='cray';$('mFish').classList.toggle('on',mode==='fish');
   if(typeof drawPins==='function'&&map){drawPins();if(map._spot!==sel){map._spot=sel;centre()}}
   if(!data)return;
   $('vCard').classList.remove('err');
@@ -695,20 +728,20 @@ function render(){
   const b=best(dayKey,kind);const sc=b?b.avg:0;const v=verdict(sc,kind,dayKey);
   $('vWord').textContent=v[0];$('vWord').style.color=v[1];
   const cf=data.conf[dayKey]||{lvl:'Low',why:''};
-  $('vScore').innerHTML=`${esc(VSUB[v[0]])}<br>Score ${sc}/100<br><span style="color:${cf.lvl==='High'?'var(--go)':cf.lvl==='Medium'?'var(--gold)':'var(--bad)'}">How sure: ${cf.lvl}</span>`;
+  $('vScore').innerHTML=`${esc(kind==='boat'?({GO:'Good day to launch',BORDERLINE:'Possible, but bumpy',"NO-GO":'Stay on land'}[v[0]]||''):VSUB[v[0]])}<br>Score ${sc}/100<br><span style="color:${cf.lvl==='High'?'var(--go)':cf.lvl==='Medium'?'var(--gold)':'var(--bad)'}">How sure: ${cf.lvl}</span>`;
   $('vConf').textContent=cf.why?`How sure: ${cf.lvl}, because ${cf.why}.`:'';
   $('vDay').textContent='Best time on '+dayLabel(dayKey);
   if(b){
     const h=b.mid;
     $('vTime').textContent=`${hm(b.s.t)}–${hm(b.e.t+3600e3)}`;
-    const parts=kind==='dive'?h.dParts:kind==='cray'?h.cParts:h.fParts;const lim=Object.entries(parts).sort((a,c)=>a[1]-c[1])[0];
+    const parts=kind==='dive'?h.dParts:kind==='cray'?h.cParts:kind==='boat'?h.bParts:h.fParts;const lim=Object.entries(parts).sort((a,c)=>a[1]-c[1])[0];
     const seg=data.H.filter(x=>x.day===dayKey&&x.t>=b.s.t&&x.t<=b.e.t);
-    const limVal={swell:`${h.he.toFixed(1)} m waves at the spot (up to ${Math.max(...seg.map(x=>x.he)).toFixed(1)} m)`,wind:`${Math.round(h.wind)} km/h (bursts to ${Math.round(Math.max(...seg.map(x=>x.gust)))})`,visibility:`only ~${h.vis.toFixed(1)} m visibility`,current:h.cur!=null?`${h.cur.toFixed(1)} m/s`:'',safety:`${h.he.toFixed(1)} m waves`,tide:kind==='cray'?(()=>{const lw=data.lows.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t));return `far from low tide${lw.length?' ('+lw.join(', ')+')':''}`})():'little water movement',light:'middle of the day',pressure:'pressure rising'}[lim[0]];
-    if(kind!=='fish'&&(kind==='dive'?h.dParts:h.cParts)&&Math.min(...Object.values(kind==='dive'?h.dParts:h.cParts))>=.75){$('vLimit').textContent=`See ~${h.vis.toFixed(1)} m underwater · nothing major holding it back`}else if(kind==='fish'&&h.fishWho){const sp=SPECIES.find(x=>x.name===h.fishWho&&x.tab==='fish');$('vLimit').textContent=`Best bet here: ${h.fishWho} · ${sp?sp.f(h).w[0]:''}`+(sp&&BAIT[sp.id]?`. Bait: ${BAIT[sp.id](h).split(/[.;:]/)[0].trim()}.`:'')}else{$('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:(h.fishWho?`Best bet: ${h.fishWho} · `:''))+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;}
+    const limVal={sea:`${(h.wave||0).toFixed(1)} m swell offshore every ${Math.round(h.per||0)} s`,swell:`${h.he.toFixed(1)} m waves at the spot (up to ${Math.max(...seg.map(x=>x.he)).toFixed(1)} m)`,wind:`${Math.round(h.wind)} km/h (bursts to ${Math.round(Math.max(...seg.map(x=>x.gust)))})`,visibility:`only ~${h.vis.toFixed(1)} m visibility`,current:h.cur!=null?`${h.cur.toFixed(1)} m/s`:'',safety:`${h.he.toFixed(1)} m waves`,tide:kind==='cray'?(()=>{const lw=data.lows.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t));return `far from low tide${lw.length?' ('+lw.join(', ')+')':''}`})():'little water movement',light:'middle of the day',pressure:'pressure rising'}[lim[0]];
+    if(kind==='boat'){const bb=SPECIES.filter(x=>x.tab==='boat').map(sp=>({sp,v:sp.f(h).s*spotFit(sp,s).f})).sort((a,c)=>c.v-a.v)[0];$('vLimit').textContent=(Math.min(h.bParts.wind,h.bParts.sea)>=.75?'Calm enough for a small boat':'Main problem: '+LIM[lim[0]]+', '+limVal[lim[0]])+(bb&&bb.v>.15?` · Best bet: ${bb.sp.name}`:'')}else if(kind!=='fish'&&(kind==='dive'?h.dParts:h.cParts)&&Math.min(...Object.values(kind==='dive'?h.dParts:h.cParts))>=.75){$('vLimit').textContent=`See ~${h.vis.toFixed(1)} m underwater · nothing major holding it back`}else if(kind==='fish'&&h.fishWho){const sp=SPECIES.find(x=>x.name===h.fishWho&&x.tab==='fish');$('vLimit').textContent=`Best bet here: ${h.fishWho} · ${sp?sp.f(h).w[0]:''}`+(sp&&BAIT[sp.id]?`. Bait: ${BAIT[sp.id](h).split(/[.;:]/)[0].trim()}.`:'')}else{$('vLimit').textContent=(kind!=='fish'?`See ~${h.vis.toFixed(1)} m underwater · `:(h.fishWho?`Best bet: ${h.fishWho} · `:''))+'Main problem: '+(kind==='cray'&&lim[0]==='tide'?'tide':LIM[lim[0]])+', '+limVal;}
   }else{$('vTime').textContent=kind==='cray'?'Not an open day':'No daylight window';$('vLimit').textContent=kind==='cray'?(nextCray(dayKey)?'Next open crayfish day: '+dayLabel(nextCray(dayKey))+', 08:00–16:00':'No more open days this season.'):''}
   // best of week
   let bw=null;data.days.forEach(d=>{const x=best(d,kind);if(x&&(!bw||x.avg>bw.avg))bw={...x,d}});
-  $('vBest').innerHTML=bw?`Best ${kind==='dive'?'dive':kind==='cray'?'crayfish dive':'fishing'} this week: <b>${esc(dayLabel(bw.d))}, ${hm(bw.s.t)}–${hm(bw.e.t+3600e3)}</b> (${bw.avg}/100)`:'';
+  $('vBest').innerHTML=bw?`Best ${kind==='dive'?'dive':kind==='cray'?'crayfish dive':kind==='boat'?'boat day':'fishing'} this week: <b>${esc(dayLabel(bw.d))}, ${hm(bw.s.t)}–${hm(bw.e.t+3600e3)}</b> (${bw.avg}/100)`:'';
   // stats at best hour (or now)
   const hs=data.H.filter(h=>h.day===dayKey);
   const h=b?b.mid:hs[Math.floor(hs.length/2)];
@@ -728,7 +761,9 @@ function render(){
   if(kind==='dive'&&h.vis<3)w.push('murky water');
   if(kind==='cray'&&h.surge>.9)w.push('surge in the gullies: dangerous when you are reaching into cracks');
   if(h.rain48>20)w.push('heavy rain in the last 2 days: river mouths will be dirty');
-  if(h.fParts.safety<.7)w.push('fish stars lowered because the sea is rough');
+  if(h.fParts.safety<.7&&kind==='fish')w.push('fish stars lowered because the sea is rough');
+  if(kind==='boat'&&h.gust>30)w.push(`gusts to ${Math.round(h.gust)} km/h: check the forecast again before you launch`);
+  if(kind==='boat')w.push('Always: life jackets, a radio and a skipper with a valid licence');
   if(s.mpa)w.unshift(s.mpa);
   $('warnLine').textContent=w.length?'⚠ '+w.join(' · '):'';
   const swDesc=h.he<.6?'calm':h.he<1?'small':h.he<1.5?'moderate surge':'strong surge';
@@ -747,7 +782,7 @@ function render(){
   if(selHr==null||!hs.find(y=>y.hr===selHr))selHr=h.hr;
   $('strip').innerHTML=Array.from({length:24},(_,k)=>{const x=hs.find(y=>y.hr===k);const v=x?x[kind]:0;return `<i data-h="${k}" class="${k===selHr?'sel':''}" style="background:${tcol(v)}" title="${pad(k)}:00 · ${v}"></i>`}).join('');
   const sh=hs.find(y=>y.hr===selHr)||h;
-  $('readout').textContent=kind==='cray'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · ${sh.sl!=null?(sh.toLow<=1?'low tide':sh.rising?'tide rising':'tide falling'):'tide ?'} · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.crayOpen?sh.cray+'/100':'closed'}`:kind==='dive'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.dive}/100`:`${pad(sh.hr)}:00 · tide ${sh.sl!=null?sh.sl.toFixed(2)+' m':'unknown'} · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · ${sh.fish}/100`;
+  $('readout').textContent=kind==='boat'?`${pad(sh.hr)}:00 · swell ${(sh.wave||0).toFixed(1)} m / ${Math.round(sh.per||0)} s · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · ${sh.boat}/100`:kind==='cray'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · ${sh.sl!=null?(sh.toLow<=1?'low tide':sh.rising?'tide rising':'tide falling'):'tide ?'} · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.crayOpen?sh.cray+'/100':'closed'}`:kind==='dive'?`${pad(sh.hr)}:00 · waves ${sh.he.toFixed(1)} m · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · see ${sh.vis.toFixed(1)} m${sh.cur!=null?` · current ${sh.cur.toFixed(1)} m/s`:''} · ${sh.dive}/100`:`${pad(sh.hr)}:00 · tide ${sh.sl!=null?sh.sl.toFixed(2)+' m':'unknown'} · wind ${Math.round(sh.wind)} (bursts ${Math.round(sh.gust)}) km/h · ${sh.fish}/100`;
   // right now
   {const cw=pack0&&pack0.wb&&pack0.wb.current||{},cm=pack0&&pack0.mo&&pack0.mo.current||{};
    const nh=data.H.reduce((a,h)=>Math.abs(h.t-data.now)<Math.abs(a.t-data.now)?h:a,data.H[0]);
@@ -762,19 +797,19 @@ function render(){
   {const w=kind==='fish'?2:3;const cands=[];
    data.days.forEach(d=>{const hs2=data.H.filter(h=>h.day===d);
      for(let i=0;i+w<=hs2.length;i++){const seg=hs2.slice(i,i+w);
-       if(kind==='dive'&&!seg.every(h=>h.light))continue;if(kind==='cray'&&!seg.every(h=>h.crayOpen))continue;
+       if((kind==='dive'||kind==='boat')&&!seg.every(h=>h.light))continue;if(kind==='cray'&&!seg.every(h=>h.crayOpen))continue;
        const avg=Math.round(seg.reduce((a,h)=>a+h[kind],0)/w);cands.push({d,avg,s:seg[0],e:seg[w-1],mid:seg[Math.floor(w/2)]})}});
    cands.sort((a,b)=>b.avg-a.avg);const pick=[];
    for(const c of cands){if(pick.length>=5)break;if(c.avg<40)break;if(pick.some(p=>p.d===c.d&&Math.abs(p.s.t-c.s.t)<w*3600e3*2))continue;pick.push(c)}
    $('recSub').textContent=pick.length?'Best windows in the next 7 days, best first. Tap one to open that day.':(kind==='cray'?'No good crayfish windows on the open days this week.':'Nothing good enough this week (score 40+). Check again in a day or two.');
    $('recList').innerHTML=pick.map((c,i)=>{const v=verdict(c.avg,kind,c.d);const m=c.mid;
-     const why=kind==='fish'?`tide ${m.rising?'rising':'falling'} · ${lightOf(m)==='twilight'?'dawn/dusk':lightOf(m)}`:`waves ${m.he.toFixed(1)} m · see ~${m.vis.toFixed(0)} m${m.cur!=null?` · current ${m.cur.toFixed(1)} m/s`:''}`;
+     const why=kind==='boat'?`swell ${(m.wave||0).toFixed(1)} m · wind ${Math.round(m.wind)} (${Math.round(m.gust)}) km/h`:kind==='fish'?`tide ${m.rising?'rising':'falling'} · ${lightOf(m)==='twilight'?'dawn/dusk':lightOf(m)}`:`waves ${m.he.toFixed(1)} m · see ~${m.vis.toFixed(0)} m${m.cur!=null?` · current ${m.cur.toFixed(1)} m/s`:''}`;
      return `<button class="sp" data-d="${c.d}" style="all:unset;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:${i?'1px solid var(--line)':'0'};cursor:pointer;width:100%"><b>${i+1}. ${esc(dayLabel(c.d))}, ${hm(c.s.t)}–${hm(c.e.t+3600e3)}</b><span style="color:${v[1]};font-weight:700">${v[0]} ${c.avg}</span><span class="w" style="grid-column:1/-1;font-size:14px;color:var(--mute)">${esc(why)}</span></button>`}).join('');
   }
   // species
   const tabSp=SPECIES.filter(x=>x.tab===kind);
   $('spTitle').textContent=kind==='cray'?'Crayfish on '+dayLabel(dayKey):'What\'s on, '+dayLabel(dayKey);
-  $('spSub').textContent=`Fish you would typically find at ${spot().name} (${REGION_NAME[regionOf(spot())]}, ${BOTTOM_NAME[spot().bottom||'mix']}), best first. `+(kind==='dive'?'How likely you are to find each fish, based on this day\'s water.':kind==='fish'?'How likely each fish is to bite, based on this day\'s sea, tide and light here.':'');
+  $('spSub').textContent=`Fish you would typically find at ${spot().name} (${REGION_NAME[regionOf(spot())]}, ${BOTTOM_NAME[spot().bottom||'mix']}), best first. `+(kind==='boat'?'How likely each fish is from a boat in this area, if the sea lets you launch.':kind==='dive'?'How likely you are to find each fish, based on this day\'s water.':kind==='fish'?'How likely each fish is to bite, based on this day\'s sea, tide and light here.':'');
   const spSc=r=>r.closed||r.none?-1:r.v;
   const rows=tabSp.map(sp=>({sp,r:speciesDay(sp,dayKey)})).filter(x=>x.r&&!x.r.hide).sort((a,b)=>spSc(b.r)-spSc(a.r));
   $('spList').innerHTML=(rows.length?'':'<div class="w" style="padding-top:10px;color:var(--mute)">No typical species for this kind of spot.</div>')+rows.map(({sp,r})=>{
@@ -784,7 +819,11 @@ function render(){
     const n=clamp(Math.round(r.v*5),0,5);
     return `<div class="sp"><b>${esc(sp.name)}</b><span class="st">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span><div class="w">${esc(r.w.join(' · '))}</div>${n>0?`<div class="w" style="color:var(--ink)">Best around ${hm(r.h.t)}–${hm(r.h.t+2*3600e3)}</div>`:''}${n>0&&BAIT[sp.id]?`<details class="w" style="grid-column:1/-1"${n>=3?' open':''}><summary style="color:var(--gold);cursor:pointer">Bait and how to rig it</summary><div style="color:var(--ink);margin-top:4px">${esc(BAIT[sp.id](r.h))}</div></details>`:''}</div>`}).join('');
   // charts
-  const C=kind==='cray'?[
+  const C=kind==='boat'?[
+    {t:'Swell offshore, m',k:[['wave','#5aa9e6',1]]},
+    {t:'Wind (orange) and bursts (grey), km/h',k:[['wind','#f08a4b',1],['gust','#8ea2b0',0]]},
+    {t:'Boat score',k:[['boat','#e3b93f',1]]}
+  ]:kind==='cray'?[
     {t:'Waves at your spot, m',k:[['he','#5aa9e6',1]]},
     {t:'Tide height (rough), m',k:[['sl','#5aa9e6',1]]},
     {t:'Crayfish score (08:00–16:00 on open days)',k:[['cray','#e3b93f',1]]}
@@ -803,12 +842,13 @@ function render(){
   $('charts2').innerHTML=C2.map((c,i)=>mk(c,i+3)).join('');
   charts=[...C,...C2].map((c,i)=>({c,i,hs,b,sh}));drawAll();
   // why
-  const why=[];const P=kind==='dive'?h.dParts:kind==='cray'?h.cParts:h.fParts;
+  const why=[];const P=kind==='dive'?h.dParts:kind==='cray'?h.cParts:kind==='boat'?h.bParts:h.fParts;
   const say={
     swell:`Waves: ${(h.swH??h.wave).toFixed(1)} m out at sea from the ${compass(h.swD??h.wdir)}, every ${Math.round(h.sp)} seconds. About ${h.he.toFixed(1)} m reaches your spot (${swDesc}).`,
-    wind:`Wind: ${Math.round(h.wind)} km/h from the ${compass(h.windDir)}, ${onTxt}, with bursts to ${Math.round(h.gust)} km/h. ${h.on>.3?'This makes the surface choppy and stirs up sand.':h.on<-.3?'This flattens the sea and often cleans the water.':''}`,
+    wind:kind==='boat'?`Wind: ${Math.round(h.wind)} km/h from the ${compass(h.windDir)}, bursts to ${Math.round(h.gust)} km/h. Under about 15 km/h is comfortable; over 25 km/h gets dangerous for small boats, especially on the way back.`:`Wind: ${Math.round(h.wind)} km/h from the ${compass(h.windDir)}, ${onTxt}, with bursts to ${Math.round(h.gust)} km/h. ${h.on>.3?'This makes the surface choppy and stirs up sand.':h.on<-.3?'This flattens the sea and often cleans the water.':''}`,
     visibility:`Underwater visibility: about ${h.vis.toFixed(1)} m. Worked out from the last day and a half of waves and wind${h.rain48>5?`, plus ${Math.round(h.rain48)} mm of rain`:''}${data.cal.n?` and corrected with your ${data.cal.n} logged dive${data.cal.n>1?'s':''}`:''}.`,
     current:`Current: ${h.cur!=null?h.cur.toFixed(1):'?'} m/s${h.curDir!=null?` flowing towards the ${compass(h.curDir)}`:''} (${h.cur<.3?'weak':h.cur<.6?'moderate':'strong'}). Over 0.5 m/s (about 1 knot) is tiring to swim against${kind==='cray'?' while you are holding onto rocks':''}.`,
+    sea:`Sea: ${(h.wave||0).toFixed(1)} m swell offshore every ${Math.round(h.per||0)} seconds${(h.wave||0)/Math.max(h.per||8,4)>.18?' (short and steep: uncomfortable and risky in a small boat)':''}. Under about 1.2 m with long gaps between waves is comfortable for a ski-boat.`,
     safety:`Sea: ${h.he.toFixed(1)} m waves and ${Math.round(h.wind)} km/h wind. Rough water makes fishing hard and unsafe on the rocks.`,
     tide:h.sl==null?'No tide data here.':kind==='cray'?`Tide ${tideDir}${nextLo.length?', low tide at '+nextLo.join(' and '):''}. Crayfish diving is best around low tide: the gullies are shallow, easier to reach and calmer.${nextLo.some(t=>t<'08:00'||t>='16:00')?' A low tide outside 08:00–16:00 doesn\'t count, because you may only dive for crays in those hours.':''}`:`Tide ${tideDir}${nextHi.length?', high tide at '+nextHi.join(' and '):''}. Moving water stirs up food, so fish feed more.`,
     light:`Time of day: fish feed most in the hour or so around sunrise and sunset${h.sun?` (${hm(h.sun.rise)} and ${hm(h.sun.set)})`:''}.`,
@@ -898,6 +938,7 @@ document.getElementById('srcList').innerHTML=[
  ['Blacktail baits incl. chicken guts','https://www.onwaterapp.com/za/species/blacktail-za','onWater'],
  ['Musselcracker and steenbras baits around Gansbaai','https://xplorio.com/gansbaai/en/blog/great-outdoors/76276/fishing-around-gansbaai-with-oubaas-lesch-top-angling-fish-','Xplorio Gansbaai'],
  ['Garrick: live bait close to shore, location matters most','https://www.pressreader.com/south-africa/post-south-africa/20231108/282256670207251','The Post'],
+ ['Gansbaai fishing spots: De Kelders, Die Plaat, Uilenkraalsmond, Pearly Beach, Die Dam','https://whalecoast.info/attraction/fishing/','Whale Coast'],
  ['Britannia Bay: rocky shore dive site, 5–6 m','https://divebuddy.com/divesite/5414/britannia-bay-south-africa','DiveBuddy'],
  ['Bokbaai: anglers log galjoen there','https://fishbrain.com/fishing-waters/QWOBGnv6/bokbaai','Fishbrain'],
  ['Witsand (Breede mouth) known for kob and grunter','https://www.ecr.co.za/news/sport/video-boy-catches-large-grunter/','East Coast Radio'],
@@ -920,6 +961,52 @@ const GLOSS=[
  ['Cold water dropping fast (upwelling)','When the water suddenly gets colder, deep clean water has often come up. In the Cape this usually means clearer water.']
 ];
 document.getElementById('gloss').innerHTML=GLOSS.map(g=>`<li><span class="dot" style="background:var(--gold)"></span><span><b>${g[0]}</b>: ${g[1]}</span></li>`).join('');
+/* ---------- fish finder ---------- */
+const ALIAS={yt:'yellowtail geelstert',ytb:'yellowtail geelstert',kob:'kob kabeljou kabbeljou daga salmon',kbb:'kob kabeljou kabbeljou',gj:'galjoen blackfish',gjd:'galjoen',ws:'white steenbras pignose',elf:'elf shad',bt:'blacktail dassie',btd:'blacktail dassie',mc:'white musselcracker brusher cracker',mcd:'white musselcracker brusher cracker',gr:'garrick leervis leerie',gt:'spotted grunter',rr:'red roman',rrb:'red roman',ht:'hottentot',snk:'snoek',tun:'tuna yellowfin longfin',cr:'crayfish kreef rock lobster crays'};
+const METHOD={dive:'spearfishing',fish:'rod from shore',boat:'from a boat',cray:'diving for crayfish'};
+$('fqList').innerHTML=[...new Set(SPECIES.map(x=>x.name))].map(n=>`<option value="${esc(n)}">`).join('');
+let fqCache=null;
+async function multiFetch(list){
+  const la=list.map(x=>(+x.lat).toFixed(4)).join(','),lo=list.map(x=>(+x.lon).toFixed(4)).join(',');
+  const q=`latitude=${la}&longitude=${lo}&timezone=auto&past_days=2&forecast_days=7`;
+  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const arr=x=>Array.isArray(x)?x:[x];
+  const [mw,mo,ww,wb]=await Promise.all([
+    get(`https://marine-api.open-meteo.com/v1/marine?${q}&cell_selection=sea&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height`),
+    get(`https://marine-api.open-meteo.com/v1/marine?${q}&cell_selection=sea&hourly=sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction`).catch(()=>get(`https://marine-api.open-meteo.com/v1/marine?${q}&cell_selection=sea&hourly=sea_surface_temperature,sea_level_height_msl`)),
+    get(`https://api.open-meteo.com/v1/forecast?${q}&wind_speed_unit=kmh&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m`),
+    get(`https://api.open-meteo.com/v1/forecast?${q}&hourly=surface_pressure,precipitation&daily=sunrise,sunset`)]);
+  const A=[arr(mw),arr(mo),arr(ww),arr(wb)];
+  return list.map((x,i)=>({at:Date.now(),lat:x.lat,lon:x.lon,mw:A[0][i],mo:A[1][i],ww:A[2][i],wb:A[3][i]}));
+}
+async function runFinder(){
+  const q=$('fq').value.trim().toLowerCase();if(!q){$('fq').focus();return}
+  const targets=SPECIES.filter(sp=>sp.name.toLowerCase().includes(q)||(ALIAS[sp.id]||'').split(' ').some(a=>a.startsWith(q)||q.includes(a)&&a.length>3));
+  if(!targets.length){$('fqOut').innerHTML=`<p class="small mute" style="margin-top:10px">I don't know that fish yet. Try: ${[...new Set(SPECIES.map(x=>x.name))].join(', ')}.</p>`;return}
+  $('fqOut').innerHTML='<p class="small mute" style="margin-top:10px">Checking all your spots for the next 7 days…</p>';
+  try{
+    if(!fqCache||Date.now()-fqCache.at>30*60e3||fqCache.n!==spots.length){fqCache={at:Date.now(),n:spots.length,packs:await multiFetch(spots)}}
+    const cands=[];const today=new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
+    spots.forEach((sp0,i)=>{const pk=fqCache.packs[i];if(!pk||!pk.mw||!pk.mw.hourly)return;let D;try{D=compute(pk,sp0)}catch(e){return}if(!D||D.error)return;
+      targets.forEach(t=>{const fit=spotFit(t,sp0);if(fit.hide||fit.none||!(fit.f>0))return;
+        D.days.forEach(d=>{const md=d.slice(5);if(t.closed&&t.closed(md))return;const hs=D.H.filter(h=>h.day===d);
+          for(let k=0;k+2<=hs.length;k++){const a=hs[k],c=hs[k+1];if(t.tab!=='fish'&&!(a.light&&c.light))continue;if(t.tab==='cray'&&!(a.crayOpen&&c.crayOpen))continue;
+            const ra=t.f(a),rc=t.f(c);const v=(ra.s+rc.s)/2*fit.f;if(v>0)cands.push({v,t,sp0,d,h:a,w:[...fit.notes,...ra.w],conf:D.conf[d]})}})})});
+    cands.sort((a,b)=>b.v-a.v);const pick=[];
+    for(const c of cands){if(pick.length>=5)break;if(pick.filter(p=>p.sp0.id===c.sp0.id).length>=2)continue;if(pick.some(p=>p.sp0.id===c.sp0.id&&p.d===c.d))continue;pick.push(c)}
+    if(!pick.length){$('fqOut').innerHTML=`<p class="small mute" style="margin-top:10px">No good chance for ${esc(targets[0].name)} at your spots in the next 7 days${targets.some(t=>t.closed&&t.closed(today.slice(5)))?' (closed season right now)':''}. Add a spot where it is found, or check again in a few days.</p>`;return}
+    $('fqOut').innerHTML=pick.map((c,i)=>{const n=clamp(Math.round(c.v*5),1,5);const bait=BAIT[c.t.id]?BAIT[c.t.id](c.h):'';
+      return `<div class="sp" style="border-top:${i?'1px solid var(--line)':'0'}"><b>${i+1}. ${esc(c.sp0.name)}</b><span class="st">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span>
+      <div class="w" style="color:var(--ink)">${esc(dayLabel(c.d))}, ${hm(c.h.t)}–${hm(c.h.t+2*3600e3)} · ${esc(c.t.name)} ${esc(METHOD[c.t.tab])}${c.conf?` · how sure: ${c.conf.lvl}`:''}</div>
+      <div class="w">${esc(c.w.slice(0,3).join(' · '))}</div>
+      ${bait?`<details class="w" style="grid-column:1/-1"><summary style="color:var(--gold);cursor:pointer">Bait and how to rig it</summary><div style="color:var(--ink);margin-top:4px">${esc(bait)}</div></details>`:''}
+      <div class="w" style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost" data-open="${esc(c.sp0.id)}" data-d="${c.d}" data-m="${c.t.tab}" style="flex:1;min-height:40px;padding:8px">Open this day</button><a class="btn ghost" href="${mapsUrl(c.sp0,true)}" style="flex:1;min-height:40px;padding:8px;text-align:center;text-decoration:none">📍 Directions</a></div></div>`}).join('')+
+      `<p class="small mute" style="margin-top:8px">Checked ${spots.length} spots × 7 days. Uses Open-Meteo's best-match forecast for every spot; open a day for the full multi-model detail.</p>`;
+  }catch(e){$('fqOut').innerHTML='<p class="small mute" style="margin-top:10px">Could not reach the forecast service. Check your connection and try again.</p>'}
+}
+$('fqBtn').onclick=runFinder;$('fq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runFinder()}});
+$('fqOut').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;sel=b.dataset.open;store.set('sel',sel);mode=b.dataset.m;store.set('mode',mode);data=null;dayKey=b.dataset.d;const want=b.dataset.d;
+  render();load(true).then(()=>{if(data&&data.days.includes(want)){dayKey=want;render()}});setTab('today')});
 /* ---------- tabs ---------- */
 let curTab=store.get('tab','today');
 function setTab(t,noScroll){curTab=t;store.set('tab',t);
@@ -953,6 +1040,7 @@ $('goBtn').onclick=()=>{if(!data)return;const b=best(dayKey,mode);if(!b)return;
 $('mDive').onclick=()=>{mode='dive';store.set('mode',mode);render()};
 $('mCray').onclick=()=>{mode='cray';store.set('mode',mode);render()};
 $('mFish').onclick=()=>{mode='fish';store.set('mode',mode);render()};
+$('mBoat').onclick=()=>{mode='boat';store.set('mode',mode);render()};
 $('spotSel').onchange=e=>{sel=e.target.value;store.set('sel',sel);data=null;dayKey=null;$('logWhen').value='';render();load()};
 $('refBtn').onclick=()=>load(true);
 $('logBtn').onclick=()=>{
@@ -1097,6 +1185,8 @@ const POPULAR=[
  {type:'dive',name:'Oudekraal (Coral Gardens)',lat:-33.9878,lon:18.3471,face:'W',bottom:'rock',area:'Atlantic',src:'Travelstart dive guide; SeaKeys',url:'https://www.travelstart.co.za/blog/?p=16722',mpa:'Next to the Karbonkelberg no-take zone: check the boundary before spearing'},
  {type:'dive',name:'Logies Bay (Llandudno)',lat:-34.0042,lon:18.3422,face:'W',bottom:'rock',area:'Atlantic',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
  {type:'dive',name:'Britannia Bay',lat:-32.7188,lon:17.9468,face:'N',bottom:'rock',area:'West Coast',src:'DiveBuddy shore dive site; Fishbrain anglers (also a fishing spot)',url:'https://divebuddy.com/divesite/5414/britannia-bay-south-africa'},
+ {type:'dive',name:'Stanfords Bay (Gansbaai)',lat:-34.5800,lon:19.3480,face:'W',bottom:'rock',area:'Gansbaai',src:'Places.co.za (crayfish diving in season)',url:'https://www.places.co.za/info/town/gansbaai.html'},
+ {type:'dive',name:'Danger Point',lat:-34.6280,lon:19.2990,face:'W',bottom:'rock',area:'Gansbaai',src:'Wikivoyage diving guide (wreck dives)',url:'https://en.wikivoyage.org/wiki/Diving_in_South_Africa',warn:'Exposed point with strong swell and many wrecks: experienced divers only'},
  {type:'dive',name:'Grotto Bay',lat:-33.5030,lon:18.3150,face:'W',bottom:'rock',area:'West Coast',src:'DeeperBlue forum, local divers (position approximate)',url:'https://forums.deeperblue.com/threads/diving-in-south-africa.18033/page-2'},
  // FISH: recommended by the Western Cape Government, local media and fishing guides (positions approximate: move the pin to your exact rock or beach)
  {type:'fish',name:'Rooikrans (Cape Point)',lat:-34.3412,lon:18.4740,face:'E',bottom:'rock',area:'False Bay',src:'Western Cape Government; Cape Town ETC; ShowMe',url:'https://www.capetownetc.com/?p=254473',warn:'Dangerous ledges in big swell: anglers have been washed off'},
@@ -1109,6 +1199,12 @@ const POPULAR=[
  {type:'fish',name:'Bloubergstrand',lat:-33.8000,lon:18.4630,face:'W',bottom:'sand',area:'West Coast',src:'Fishing Reminder',url:'https://www.fishingreminder.com/fishing-times/africa/south-africa/province-of-the-western-cape'},
  {type:'fish',name:'Melkbosstrand',lat:-33.7270,lon:18.4400,face:'W',bottom:'mix',area:'West Coast',src:'Western Cape Government; Cape Town ETC',url:'https://www.westerncape.gov.za/fishing-western-cape'},
  {type:'fish',name:'Witsand (Breede River mouth)',lat:-34.3991,lon:20.8244,face:'S',bottom:'sand',area:'Southern Cape',src:'East Coast Radio; The Fisherman; FOSAF fly-fishing reports',url:'https://www.ecr.co.za/news/sport/video-boy-catches-large-grunter/'},
+ {type:'fish',name:'De Kelders (Gansbaai)',lat:-34.5470,lon:19.3640,face:'W',bottom:'mix',area:'Gansbaai',src:'Whale Coast tourism; District Mail angling column',url:'https://whalecoast.info/?p=10740'},
+ {type:'fish',name:'Die Plaat (Walker Bay Reserve)',lat:-34.4950,lon:19.3500,face:'S',bottom:'sand',area:'Gansbaai',src:'Xplorio Gansbaai; Places.co.za',url:'https://www.places.co.za/info/town/gansbaai.html',warn:'Inside Walker Bay Nature Reserve: controlled access through a gate (small fee), check the reserve rules'},
+ {type:'fish',name:'Uilenkraalsmond / Franskraal',lat:-34.6080,lon:19.4040,face:'S',bottom:'sand',area:'Gansbaai',src:'Whale Coast tourism; Xplorio Gansbaai',url:'https://whalecoast.info/attraction/fishing/'},
+ {type:'fish',name:'Pearly Beach',lat:-34.6680,lon:19.4980,face:'S',bottom:'mix',area:'Gansbaai',src:'Xplorio Gansbaai; Whale Coast tourism',url:'https://xplorio.com/gansbaai/%20/en/things-to-do/outdoor-adventures/fishing'},
+ {type:'fish',name:'Die Dam (Quoin Point)',lat:-34.7750,lon:19.6300,face:'S',bottom:'rock',area:'Gansbaai',src:'Xplorio Gansbaai (hottest fishing spots)',url:'https://xplorio.com/gansbaai/%20/en/things-to-do/outdoor-adventures/fishing'},
+ {type:'fish',name:'Kleinbaai harbour (boat launch)',lat:-34.6150,lon:19.3530,face:'S',bottom:'mix',area:'Gansbaai',src:'Ski-Boat magazine (launch sites); use the Boat tab here',url:'https://issuu.com/sheenacarnie/docs/ski-boat_january_2022/11'},
  {type:'fish',name:'Struisbaai',lat:-34.8040,lon:20.0570,face:'S',bottom:'mix',area:'Overberg',src:'Fishing Reminder (top saltwater spot)',url:'https://www.fishingreminder.com/fishing-spots/za/western-cape'}
 ];
 function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel=spots.find(x=>x.name===p.name).id;store.set('sel',sel);data=null;dayKey=null;render();load(true);return}
@@ -1116,7 +1212,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17h';
+const APP_VERSION='2026-12-17k';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
