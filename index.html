@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17l">
+<meta name="app-version" content="2026-12-17m">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -277,7 +277,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17l</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17m</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -994,16 +994,23 @@ async function runFinder(){
         D.days.forEach(d=>{const md=d.slice(5);if(t.closed&&t.closed(md))return;const hs=D.H.filter(h=>h.day===d);
           for(let k=0;k+2<=hs.length;k++){const a=hs[k],c=hs[k+1];if(t.tab!=='fish'&&!(a.light&&c.light))continue;if(t.tab==='cray'&&!(a.crayOpen&&c.crayOpen))continue;
             const ra=t.f(a),rc=t.f(c);const v=(ra.s+rc.s)/2*fit.f;if(v>0)cands.push({v,t,sp0,d,h:a,w:[...fit.notes,...ra.w],conf:D.conf[d]})}})})});
-    cands.sort((a,b)=>b.v-a.v);const pick=[];
-    for(const c of cands){if(pick.length>=5)break;if(pick.filter(p=>p.sp0.id===c.sp0.id).length>=2)continue;if(pick.some(p=>p.sp0.id===c.sp0.id&&p.d===c.d))continue;pick.push(c)}
-    if(!pick.length){$('fqOut').innerHTML=`<p class="small mute" style="margin-top:10px">No good chance for ${esc(targets[0].name)} at your spots in the next 7 days${targets.some(t=>t.closed&&t.closed(today.slice(5)))?' (closed season right now)':''}. Add a spot where it is found, or check again in a few days.</p>`;return}
-    $('fqOut').innerHTML=pick.map((c,i)=>{const n=clamp(Math.round(c.v*5),1,5);const bait=BAIT[c.t.id]?BAIT[c.t.id](c.h):'';
+    cands.sort((a,b)=>b.v-a.v);
+    const ORDER=['fish','dive','boat','cray'],HEAD={fish:'🎣 Rod fishing from shore',dive:'🤿 Spearfishing',boat:'🚤 From a boat',cray:'🦞 Crayfish diving'};
+    const methods=ORDER.filter(m=>targets.some(t=>t.tab===m));
+    const card=(c,i)=>{const n=clamp(Math.round(c.v*5),1,5);const bait=BAIT[c.t.id]?BAIT[c.t.id](c.h):'';
       return `<div class="sp" style="border-top:${i?'1px solid var(--line)':'0'}"><b>${i+1}. ${esc(c.sp0.name)}</b><span class="st">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span>
-      <div class="w" style="color:var(--ink)">${esc(dayLabel(c.d))}, ${hm(c.h.t)}–${hm(c.h.t+2*3600e3)} · ${esc(c.t.name)} ${esc(METHOD[c.t.tab])}${c.conf?` · how sure: ${c.conf.lvl}`:''}</div>
+      <div class="w" style="color:var(--ink)">${esc(dayLabel(c.d))}, ${hm(c.h.t)}–${hm(c.h.t+2*3600e3)} · ${esc(c.t.name)}${c.conf?` · how sure: ${c.conf.lvl}`:''}</div>
       <div class="w">${esc(c.w.slice(0,3).join(' · '))}</div>
       ${bait?`<details class="w" style="grid-column:1/-1"><summary style="color:var(--gold);cursor:pointer">Bait and how to rig it</summary><div style="color:var(--ink);margin-top:4px">${esc(bait)}</div></details>`:''}
-      <div class="w" style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost" data-open="${esc(c.sp0.id)}" data-d="${c.d}" data-m="${c.t.tab}" style="flex:1;min-height:40px;padding:8px">Open this day</button><a class="btn ghost" href="${mapsUrl(c.sp0,true)}" style="flex:1;min-height:40px;padding:8px;text-align:center;text-decoration:none">📍 Directions</a></div></div>`}).join('')+
-      `<p class="small mute" style="margin-top:8px">Checked ${spots.length} spots × 7 days. Uses Open-Meteo's best-match forecast for every spot; open a day for the full multi-model detail.</p>`;
+      <div class="w" style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost" data-open="${esc(c.sp0.id)}" data-d="${c.d}" data-m="${c.t.tab}" style="flex:1;min-height:40px;padding:8px">Open this day</button><a class="btn ghost" href="${mapsUrl(c.sp0,true)}" style="flex:1;min-height:40px;padding:8px;text-align:center;text-decoration:none">📍 Directions</a></div></div>`};
+    const closedNow=targets.some(t=>t.closed&&t.closed(today.slice(5)));
+    let html='';
+    for(const m of methods){const pick=[];
+      for(const c of cands){if(c.t.tab!==m)continue;if(pick.length>=3)break;if(pick.filter(p=>p.sp0.id===c.sp0.id).length>=2)continue;if(pick.some(p=>p.sp0.id===c.sp0.id&&p.d===c.d))continue;pick.push(c)}
+      html+=`<h3 style="margin:14px 0 4px;font-size:15px">${HEAD[m]}</h3>`+(pick.length?pick.map(card).join(''):`<p class="small mute">No good chance at your spots in the next 7 days${targets.some(t=>t.tab===m&&t.closed&&t.closed(today.slice(5)))?' (closed season right now)':''}.</p>`)}
+    const MW={fish:'by rod from shore',dive:'by spearfishing',boat:'from a boat'};const missing=ORDER.filter(m=>m!=='cray'&&!methods.includes(m)).map(m=>MW[m]);
+    if(missing.length&&!targets.some(t=>t.tab==='cray'))html+=`<p class="small mute" style="margin-top:8px">${esc(targets[0].name)} is not usually caught ${missing.join(' or ')}, so that isn't shown.</p>`;
+    $('fqOut').innerHTML=html+`<p class="small mute" style="margin-top:8px">Checked ${spots.length} spots × 7 days${closedNow?' · part of the year is closed season':''}. Uses Open-Meteo's best-match forecast for every spot; open a day for the full multi-model detail.</p>`;
   }catch(e){$('fqOut').innerHTML='<p class="small mute" style="margin-top:10px">Could not reach the forecast service. Check your connection and try again.</p>'}
 }
 $('fqBtn').onclick=runFinder;$('fq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runFinder()}});
@@ -1214,7 +1221,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17l';
+const APP_VERSION='2026-12-17m';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
