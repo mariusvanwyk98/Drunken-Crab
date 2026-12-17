@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17e">
+<meta name="app-version" content="2026-12-17g">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,7 +20,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,sys
 h1,h2,.num{font-family:Outfit,Inter,sans-serif}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
-.wrap{max-width:560px;margin:0 auto;padding:0 16px 140px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 110px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-top:14px}
 .mute{color:var(--mute)}
 .small{font-size:13px}
@@ -81,11 +81,11 @@ button{cursor:pointer}
 .now .v{font-family:Outfit,Inter,sans-serif;font-size:22px;font-weight:600;line-height:1.1}
 .now .l{font-size:12px;color:var(--mute)}
 </style>
-<section class="card" id="nowCard">
+<section data-tab="today" class="card" id="nowCard">
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ch2">Right now at this spot</h2><span class="small mute" id="nowAge"></span></div>
   <div class="now" id="nowGrid"></div>
 </section>
-<section class="card" id="vCard">
+<section data-tab="today" class="card" id="vCard">
   <div class="verdict">
     <div><div class="vword" id="vWord">—</div><div class="score" id="vScore"></div></div>
     <div><div class="vday" id="vDay"></div><div class="vtime" id="vTime"></div><div class="small mute" id="vLimit"></div></div>
@@ -102,7 +102,7 @@ button{cursor:pointer}
 .day .n{font-family:Outfit,Inter,system-ui,sans-serif;font-size:21px;font-weight:600}
 .day .m{font-weight:700;font-size:14px}
 </style>
-<nav class="days" id="days" aria-label="Days"></nav>
+<nav data-tab="today fish hours" class="days" id="days" aria-label="Days"></nav>
 <style>
 .sp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line)}
 .sp:first-of-type{border-top:0}
@@ -111,17 +111,17 @@ button{cursor:pointer}
 .sp .t{font-size:13px;color:var(--ink);text-align:right}
 .closed{color:var(--bad)!important;letter-spacing:0!important;font-size:13px}
 </style>
-<section class="card" id="recCard">
+<section data-tab="fish" class="card" id="recCard">
   <h2 class="ch2">Recommended times</h2>
   <div class="small mute" style="margin-top:2px" id="recSub"></div>
   <div id="recList"></div>
 </section>
-<section class="card" id="spCard">
+<section data-tab="fish" class="card" id="spCard">
   <h2 class="ch2" id="spTitle">What's on today</h2>
   <div class="small mute" id="spSub" style="margin-top:2px"></div>
   <div id="spList"></div>
 </section>
-<section class="card" id="crayCard" hidden>
+<section data-tab="fish" class="card" id="crayCard" hidden>
   <h2 class="ch2">Crayfish rules 2026/27</h2>
   <ul class="why" id="crayRules"></ul>
 </section>
@@ -135,17 +135,16 @@ button{cursor:pointer}
 .val small{font-size:14px;color:var(--mute);font-weight:500}
 .sub{font-size:13px;color:var(--mute)}
 </style>
-<section class="card">
+<div data-tab="today" style="margin-top:14px">
+  <button class="btn" id="goBtn" style="display:block;width:100%;max-width:560px;margin:0 auto;border-radius:20px;padding:12px"><span style="font-family:Outfit,Inter,sans-serif;font-size:20px;display:block">I'm going</span><span style="font-weight:500;font-size:13px">adds the best window to your calendar, with a reminder to log the visibility</span></button>
+</div>
+<section data-tab="today" class="card">
   <div class="tag" id="tagLine"></div>
   <div class="warn" id="warnLine"></div>
 </section>
-<section class="card"><div class="grid" id="stats"></div></section>
+<section data-tab="today" class="card"><div class="grid" id="stats"></div></section>
 
-<section class="card" id="mySpots">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ch2">My spots</h2><span class="small mute" id="mySpotsCount"></span></div>
-  <div id="mySpotsList"></div>
-  <div class="small mute" style="margin-top:8px">Add a spot: tap the map below, or use <b style="color:var(--ink)">Browse popular dive spots</b>.</div>
-</section>
+
 <style>
 .mapc{padding:0;overflow:hidden}
 #mapWrap{position:relative}
@@ -166,7 +165,7 @@ button{cursor:pointer}
 .newpop .leaflet-popup-content-wrapper{background:var(--card);color:var(--ink);border-radius:14px}
 .newpop .leaflet-popup-tip{background:var(--card)}
 </style>
-<section class="card mapc">
+<section data-tab="spots" class="card mapc">
   <div id="mapWrap">
     <div id="map" aria-label="Map of your spots"></div>
     <div class="mbtns">
@@ -178,6 +177,11 @@ button{cursor:pointer}
   </div>
   <div class="maph"><span><b style="color:var(--ink)">Gold rings</b> are popular dive spots: tap one to add it. <b style="color:var(--ink)">Tap anywhere else</b> to drop your own pin, name it and save.</span></div>
   <div style="padding:0 16px 14px"><button class="btn ghost" id="popBtn" style="width:100%">Browse recommended dive and fishing spots</button></div>
+</section>
+<section data-tab="spots" class="card" id="mySpots">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ch2">My spots</h2><span class="small mute" id="mySpotsCount"></span></div>
+  <div id="mySpotsList"></div>
+  <div class="small mute" style="margin-top:8px">Add a spot: tap the map below, or use <b style="color:var(--ink)">Browse popular dive spots</b>.</div>
 </section>
 
 <style>
@@ -191,7 +195,7 @@ button{cursor:pointer}
 .chart svg{width:100%;height:96px;display:block;margin-top:4px}
 .ch2{font-size:17px;margin:0;font-weight:600}
 </style>
-<section class="card">
+<section data-tab="hours" class="card">
   <h2 class="ch2">Hour by hour</h2>
   <div class="strip" id="strip" aria-label="Hourly score"></div>
   <div class="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
@@ -208,7 +212,7 @@ button{cursor:pointer}
 .why li:first-child{border-top:0}
 .dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}
 </style>
-<section class="card">
+<section data-tab="hours" class="card">
   <button id="whyBtn" style="all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%"><h2 class="ch2">Why</h2><span class="mute" id="whyMore"></span></button>
   <ul class="why" id="why"></ul>
 </section>
@@ -222,7 +226,7 @@ button{cursor:pointer}
 .ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
 .logs{margin-top:10px;font-size:13px;color:var(--mute)}
 </style>
-<section class="card" id="logCard">
+<section data-tab="more" class="card" id="logCard">
   <h2 class="ch2" id="logTitle">Log a dive</h2>
   <div class="small mute" style="margin-top:2px">Each visibility entry after a dive sharpens the forecast for this spot.</div>
   <div class="bar"><i id="logBar"></i></div>
@@ -242,36 +246,51 @@ button{cursor:pointer}
 .foot a{color:var(--mute)}
 .err{background:#3a1f1c;border-color:#6b2f28}
 </style>
-<section class="card">
-  <h2 class="ch2">What the words mean</h2>
-  <ul class="why" id="gloss"></ul>
+<section data-tab="more" class="card">
+  <details><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center"><h2 class="ch2">What the words mean</h2><span class="small" style="color:var(--gold)">Show ˅</span></summary>
+  <ul class="why" id="gloss"></ul></details>
 </section>
-<section class="card">
-  <h2 class="ch2">Where the fish info comes from</h2>
-  <ul class="why" id="srcList"></ul>
+<section data-tab="more" class="card">
+  <details><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center"><h2 class="ch2">Where the fish info comes from</h2><span class="small" style="color:var(--gold)">Show ˅</span></summary>
+  <ul class="why" id="srcList"></ul></details>
 </section>
-<section class="card">
+<section data-tab="more" class="card">
   <h2 class="ch2">Alerts</h2>
   <div class="small mute" id="alertText" style="margin-top:4px"></div>
   <div class="row"><button class="btn ghost" id="alertBtn" style="flex:1"></button></div>
 </section>
-<section class="card">
+<section data-tab="more" class="card">
   <h2 class="ch2">Double-check before you go</h2>
   <ul class="why">
     <li><span class="dot" style="background:var(--sea)"></span><span><a href="https://www.sanho.co.za/" style="color:var(--ink)">SA Navy Hydrographic Office</a>: official tide tables. Use these for tide times.</span></li>
     <li><span class="dot" style="background:var(--sea)"></span><span><a href="https://www.weathersa.co.za/" style="color:var(--ink)">SA Weather Service</a>: marine forecasts and official warnings.</span></li>
   </ul>
 </section>
-<p class="foot" id="gridNote" style="color:var(--ink)"></p>
-<p class="foot" id="foot"></p>
-<p style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" style="text-align:center">Drunken Crab version 2026-12-17e</p>
-<button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
+<p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
+<p class="foot" id="foot" data-tab="more"></p>
+<p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17g</p>
+<button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
-<div style="position:fixed;left:0;right:0;bottom:0;padding:10px 16px 14px;background:linear-gradient(transparent,var(--bg) 30%);z-index:1500">
-  <button class="btn" id="goBtn" style="display:block;width:100%;max-width:560px;margin:0 auto;border-radius:20px;padding:12px"><span style="font-family:Outfit,Inter,sans-serif;font-size:20px;display:block">I'm going</span><span style="font-weight:500;font-size:13px">adds the best window to your calendar, with a reminder to log the visibility</span></button>
-</div>
+<style>
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:1500;background:rgba(16,28,44,.97);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabbar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabbar button{background:none;border:0;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:6px 0;min-height:52px}
+.tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--gold)}
+.off{display:none!important}
+body.sub .hero h1{font-size:28px;margin-top:12px}
+body.sub #spotMeta,body.sub #dirBtn,body.sub #live,body.sub #starBtn,body.sub #shareBtn{display:none!important}
+</style>
+<nav class="tabbar" aria-label="Sections"><div class="in">
+  <button data-go="today"><svg viewBox="0 0 24 24"><path d="M3 12c3-4 6-4 9 0s6 4 9 0"/><path d="M3 17c3-4 6-4 9 0s6 4 9 0"/><circle cx="17" cy="6" r="2.5"/></svg>Today</button>
+  <button data-go="fish"><svg viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 14-2l4-3v10l-4-3c-5 4-11 3-14-2z"/><circle cx="8" cy="11" r=".8"/></svg>Fish &amp; times</button>
+  <button data-go="hours"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 5-6"/></svg>Hourly</button>
+  <button data-go="spots"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Spots &amp; map</button>
+  <button data-go="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Log &amp; more</button>
+</div></nav>
+
 
 <style>
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:3000}
@@ -901,9 +920,18 @@ const GLOSS=[
  ['Cold water dropping fast (upwelling)','When the water suddenly gets colder, deep clean water has often come up. In the Cape this usually means clearer water.']
 ];
 document.getElementById('gloss').innerHTML=GLOSS.map(g=>`<li><span class="dot" style="background:var(--gold)"></span><span><b>${g[0]}</b>: ${g[1]}</span></li>`).join('');
+/* ---------- tabs ---------- */
+let curTab=store.get('tab','today');
+function setTab(t,noScroll){curTab=t;store.set('tab',t);
+  document.querySelectorAll('[data-tab]').forEach(el=>el.classList.toggle('off',!el.dataset.tab.split(' ').includes(t)));
+  document.querySelectorAll('.tabbar [data-go]').forEach(b=>{b.classList.toggle('on',b.dataset.go===t);b.setAttribute('aria-current',b.dataset.go===t?'page':'false')});
+  document.body.classList.toggle('sub',t!=='today');
+  if(!noScroll)window.scrollTo({top:0});
+  setTimeout(()=>{if(t==='spots'&&map){map.invalidateSize()}if(t==='hours'&&typeof drawAll==='function')drawAll()},60)}
+document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setTab(b.dataset.go)});
 /* ---------- events ---------- */
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;dayKey=b.dataset.d;selHr=null;render()});
-$('recList').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayKey=b.dataset.d;selHr=null;render();$('vCard').scrollIntoView({behavior:'smooth'})});
+$('recList').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayKey=b.dataset.d;selHr=null;render();setTab('today')});
 $('strip').addEventListener('click',e=>{const i=e.target.closest('i');if(!i)return;selHr=+i.dataset.h;render()});
 $('moreBtn').onclick=()=>{const c=$('charts2');c.hidden=!c.hidden;$('moreBtn').textContent=c.hidden?'More: current, water temperature and tide':'Hide current, water temperature and tide';drawAll()};
 $('whyBtn').onclick=()=>{whyOpen=!whyOpen;render()};
@@ -993,7 +1021,7 @@ function initMap(){
 const full=()=>$('mapWrap').classList.contains('full');
 function toggleFull(){$('mapWrap').classList.toggle('full');$('fullBtn').textContent=full()?'✕':'⤢';setTimeout(()=>map&&map.invalidateSize(),60)}
 $('fullBtn').onclick=toggleFull;
-$('mySpotsList').addEventListener('click',e=>{const b=e.target.closest('[data-sid]');if(!b)return;if(b.dataset.sid===sel){openDlg(spot());return}sel=b.dataset.sid;store.set('sel',sel);data=null;dayKey=null;render();load(true);window.scrollTo({top:0,behavior:'smooth'})});
+$('mySpotsList').addEventListener('click',e=>{const b=e.target.closest('[data-sid]');if(!b)return;if(b.dataset.sid===sel){openDlg(spot());return}sel=b.dataset.sid;store.set('sel',sel);data=null;dayKey=null;render();load(true);setTab('today')});
 $('popBtn').onclick=openPopular;$('popClose').onclick=()=>$('popDlg').classList.remove('open');$('popList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)addPopular(+b.dataset.i)});
 $('locBtn').onclick=()=>{if(!navigator.geolocation||!map)return;navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];if(me)me.remove();me=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#5aa9e6',fillOpacity:1}).addTo(map);map.setView(ll,16)},()=>{},{enableHighAccuracy:true,timeout:15000})};
 function drawPins(){
@@ -1088,7 +1116,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17e';
+const APP_VERSION='2026-12-17g';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
@@ -1107,7 +1135,7 @@ setInterval(liveBadge,30e3);
 setInterval(()=>{if(document.visibilityState==='visible')load(true)},10*60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&Date.now()-data.at>2*60e3)load(true)});
 window.addEventListener('online',()=>load(true));
-addRecommended();checkUpdate();setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTab(curTab,true);addRecommended();checkUpdate();setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 render();load(true);
 }
 </script>
