@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1620">
+<meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17a">
+<meta name="app-version" content="2026-12-17b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -41,6 +41,10 @@ button{cursor:pointer}
 .seg button.on{background:var(--gold);color:#1a1405}
 </style>
 <header class="hero"><div class="in">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+    <img src="logo-mark.png" alt="" width="44" height="44" style="border-radius:12px;display:block">
+    <div><div style="font-family:Outfit,Inter,sans-serif;font-weight:700;letter-spacing:.06em;font-size:18px;line-height:1.1">DRUNKEN CRAB</div><div class="small mute" style="letter-spacing:.04em">Marine · Diving · Fishing</div></div>
+  </div>
   <div class="top">
     <select id="spotSel" aria-label="Spot"></select>
     <button class="ib" id="addBtn" aria-label="Add spot">+</button>
@@ -259,7 +263,8 @@ button{cursor:pointer}
 </section>
 <p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
-<p class="foot">Drunken Crab version 2026-12-17a</p>
+<p style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
+<p class="foot" style="text-align:center">Drunken Crab version 2026-12-17b</p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -1070,7 +1075,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17a';
+const APP_VERSION='2026-12-17b';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){if(store.get('recAdded2',false))return;let n=0;
