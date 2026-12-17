@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17d">
+<meta name="app-version" content="2026-12-17e">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -265,7 +265,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
 <p style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" style="text-align:center">Drunken Crab version 2026-12-17d</p>
+<p class="foot" style="text-align:center">Drunken Crab version 2026-12-17e</p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -879,6 +879,8 @@ document.getElementById('srcList').innerHTML=[
  ['Blacktail baits incl. chicken guts','https://www.onwaterapp.com/za/species/blacktail-za','onWater'],
  ['Musselcracker and steenbras baits around Gansbaai','https://xplorio.com/gansbaai/en/blog/great-outdoors/76276/fishing-around-gansbaai-with-oubaas-lesch-top-angling-fish-','Xplorio Gansbaai'],
  ['Garrick: live bait close to shore, location matters most','https://www.pressreader.com/south-africa/post-south-africa/20231108/282256670207251','The Post'],
+ ['Britannia Bay: rocky shore dive site, 5–6 m','https://divebuddy.com/divesite/5414/britannia-bay-south-africa','DiveBuddy'],
+ ['Bokbaai: anglers log galjoen there','https://fishbrain.com/fishing-waters/QWOBGnv6/bokbaai','Fishbrain'],
  ['Witsand (Breede mouth) known for kob and grunter','https://www.ecr.co.za/news/sport/video-boy-catches-large-grunter/','East Coast Radio'],
  ['Breede River: garrick in summer; sand prawn and bloodworm on the banks','https://sandbox.thefisherman.co.za/?p=389','The Fisherman'],
  ['No-take zones in the Table Mountain National Park MPA','https://www.sanparks.org/parks/table-mountain/what-to-do/activities/fishing','SANParks'],
@@ -1066,6 +1068,7 @@ const POPULAR=[
  {type:'dive',name:'Rooi-Els Point',lat:-34.2952,lon:18.8127,face:'W',bottom:'rock',area:'False Bay',src:'Wikivoyage Cape dive guide',url:'https://en.wikivoyage.org/wiki/Rooi-els_Point'},
  {type:'dive',name:'Oudekraal (Coral Gardens)',lat:-33.9878,lon:18.3471,face:'W',bottom:'rock',area:'Atlantic',src:'Travelstart dive guide; SeaKeys',url:'https://www.travelstart.co.za/blog/?p=16722',mpa:'Next to the Karbonkelberg no-take zone: check the boundary before spearing'},
  {type:'dive',name:'Logies Bay (Llandudno)',lat:-34.0042,lon:18.3422,face:'W',bottom:'rock',area:'Atlantic',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
+ {type:'dive',name:'Britannia Bay',lat:-32.7188,lon:17.9468,face:'N',bottom:'rock',area:'West Coast',src:'DiveBuddy shore dive site; Fishbrain anglers (also a fishing spot)',url:'https://divebuddy.com/divesite/5414/britannia-bay-south-africa'},
  {type:'dive',name:'Grotto Bay',lat:-33.5030,lon:18.3150,face:'W',bottom:'rock',area:'West Coast',src:'DeeperBlue forum, local divers (position approximate)',url:'https://forums.deeperblue.com/threads/diving-in-south-africa.18033/page-2'},
  // FISH: recommended by the Western Cape Government, local media and fishing guides (positions approximate: move the pin to your exact rock or beach)
  {type:'fish',name:'Rooikrans (Cape Point)',lat:-34.3412,lon:18.4740,face:'E',bottom:'rock',area:'False Bay',src:'Western Cape Government; Cape Town ETC; ShowMe',url:'https://www.capetownetc.com/?p=254473',warn:'Dangerous ledges in big swell: anglers have been washed off'},
@@ -1074,6 +1077,7 @@ const POPULAR=[
  {type:'fish',name:"Gordon's Bay",lat:-34.1600,lon:18.8650,face:'SW',bottom:'mix',area:'False Bay',src:'Fishing Reminder (False Bay hotspots)',url:'https://www.fishingreminder.com/fishing-spots/za/western-cape'},
  {type:'fish',name:'Kommetjie Bay',lat:-34.1380,lon:18.3250,face:'W',bottom:'mix',area:'Atlantic',src:'Western Cape Government',url:'https://www.westerncape.gov.za/fishing-western-cape'},
  {type:'fish',name:'Clifton',lat:-33.9391,lon:18.3704,face:'W',bottom:'mix',area:'Atlantic',src:'FishingBooker Cape Town guide',url:'https://fishingbooker.com/blog/?p=54083'},
+ {type:'fish',name:'Bokbaai (Bok Bay)',lat:-33.5733,lon:18.3281,face:'W',bottom:'mix',area:'West Coast',src:'Fishbrain anglers (most popular for galjoen)',url:'https://fishbrain.com/fishing-waters/QWOBGnv6/bokbaai'},
  {type:'fish',name:'Bloubergstrand',lat:-33.8000,lon:18.4630,face:'W',bottom:'sand',area:'West Coast',src:'Fishing Reminder',url:'https://www.fishingreminder.com/fishing-times/africa/south-africa/province-of-the-western-cape'},
  {type:'fish',name:'Melkbosstrand',lat:-33.7270,lon:18.4400,face:'W',bottom:'mix',area:'West Coast',src:'Western Cape Government; Cape Town ETC',url:'https://www.westerncape.gov.za/fishing-western-cape'},
  {type:'fish',name:'Witsand (Breede River mouth)',lat:-34.3991,lon:20.8244,face:'S',bottom:'sand',area:'Southern Cape',src:'East Coast Radio; The Fisherman; FOSAF fly-fishing reports',url:'https://www.ecr.co.za/news/sport/video-boy-catches-large-grunter/'},
@@ -1084,7 +1088,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17d';
+const APP_VERSION='2026-12-17e';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
