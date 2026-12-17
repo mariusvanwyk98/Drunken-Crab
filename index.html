@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17b">
+<meta name="app-version" content="2026-12-17c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -264,7 +264,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
 <p style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" style="text-align:center">Drunken Crab version 2026-12-17b</p>
+<p class="foot" style="text-align:center">Drunken Crab version 2026-12-17c</p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -558,6 +558,7 @@ const BAIT={
  elf:h=>'A sardine fillet tied on with cotton, kept moving: cast and wind slowly through the wash. Elf have sharp teeth, so use a light wire trace or a ready-made shad trace. A live karanteen catches the big ones.',
  bt:h=>'Sardine, chokka, mussel, worm or crab on a small hook and light line; chicken guts stay on well and beat the bait-stealers. Fish the gullies and tidal pools close in, and keep moving.',
  mc:h=>`Red bait, red crab, crayfish tail or chokka on a strong hook. Keep the sinker above the hook knot so the long hook trace keeps it from snagging, and fish the gullies on the ${h.rising?'incoming tide, which is now':'incoming tide'}. They fight dirty around rocks, so use solid tackle.`,
+ gt:h=>'Sand prawn or bloodworm (both found on the sand banks in estuaries like the Breede) on a small hook and light line. Fish the sand flats and channel edges on the incoming tide.',
  gr:h=>'Live bait close to the shore: a live shad or mullet. Where you put it matters more than which live bait you use: river mouths and deep gullies next to sandbanks.'
 };
 /* ---------- species ---------- */
@@ -606,6 +607,9 @@ const SPECIES=[
  {id:'gr',tab:'fish',name:'Garrick (leervis)',f:h=>{
    const s=Math.sqrt(h.fParts.safety)*trap(h.he,.5,1.2,2.5,3.5)*([6,7,8].includes(h.month)?1:.55)*({twilight:1,day:.8,night:.5}[lightOf(h)]);
    const w=[h.he>=1.2?'turbulent surf, where they hunt best':'surf a bit calm for garrick',[6,7,8].includes(h.month)?'winter: their peak season':'peak season is winter (June–August)'];return{s,w}}},
+ {id:'gt',tab:'fish',name:'Spotted grunter',f:h=>{
+   const s=Math.sqrt(h.fParts.safety)*(h.rising?1:.6)*trap(h.vis,1,2.5,40,41)*([10,11,12,1,2,3,4].includes(h.month)?1:.7)*({twilight:1,day:.85,night:.5}[lightOf(h)]);
+   const w=['estuary and sand-flat fish',h.rising?'incoming tide pushing onto the flats':'falling tide (best on the incoming tide)'];return{s,w}}},
  {id:'cr',tab:'cray',name:'Crayfish (kreef)',closed:md=>!CRAY_DAYS.some(d=>d.slice(5)===md),f:h=>{
    const s=h.crayOpen?h.cray/100:0;
    const w=[h.sl!=null?(h.toLow<=1?'right around low tide, the best time':h.toLow<=2?'close to low tide':`${h.toLow} h from low tide (best right at low tide)`):'',h.surge<.6?'little surge, so crays are easier to find and reach':'surge: crays tuck deep into holes and it is risky to reach in',h.vis<2?'very murky: you will be feeling in the dark':''].filter(Boolean);return{s,w}}}
@@ -618,14 +622,14 @@ function regionOf(s){
   if(lo<=20.2)return 'south';
   return 'east';
 }
-const REGION_NAME={west:'West Coast / Atlantic side',falsebay:'False Bay',south:'south coast west of Agulhas',east:'south/east coast past Agulhas',other:'outside South Africa'};
+const REGION_NAME_={};const REGION_NAME={west:'West Coast / Atlantic side',falsebay:'False Bay',south:'south coast west of Agulhas',east:'Southern Cape past Agulhas',other:'outside South Africa'};
 const BOTTOM_NAME={rock:'rocky reef',mix:'rock and sand',sand:'sandy beach'};
-const HAB={btd:{rock:1,mix:.9,sand:.15},mcd:{rock:1,mix:.8,sand:.2},bt:{rock:1,mix:1,sand:.3},mc:{rock:1,mix:.9,sand:.3},gr:{rock:.7,mix:1,sand:1},yt:{rock:1,mix:1,sand:.5},rr:{rock:1,mix:.8,sand:.15},ht:{rock:1,mix:.8,sand:.2},gjd:{rock:1,mix:1,sand:.5},kob:{rock:.5,mix:1,sand:1},gj:{rock:1,mix:1,sand:.6},ws:{rock:.7,mix:1,sand:1},elf:{rock:.8,mix:1,sand:1},cr:{rock:1,mix:.7,sand:0}};
+const HAB={gt:{rock:0,mix:.6,sand:1},btd:{rock:1,mix:.9,sand:.15},mcd:{rock:1,mix:.8,sand:.2},bt:{rock:1,mix:1,sand:.3},mc:{rock:1,mix:.9,sand:.3},gr:{rock:.7,mix:1,sand:1},yt:{rock:1,mix:1,sand:.5},rr:{rock:1,mix:.8,sand:.15},ht:{rock:1,mix:.8,sand:.2},gjd:{rock:1,mix:1,sand:.5},kob:{rock:.5,mix:1,sand:1},gj:{rock:1,mix:1,sand:.6},ws:{rock:.7,mix:1,sand:1},elf:{rock:.8,mix:1,sand:1},cr:{rock:1,mix:.7,sand:0}};
 const REGION_P={
- west:{yt:.5,rr:.7,ht:1,gjd:1,btd:1,mcd:.4,kob:.15,gj:1,ws:1,elf:.6,bt:1,mc:.4,gr:0,cr:1},
- falsebay:{yt:1,rr:1,ht:1,gjd:1,btd:1,mcd:.7,kob:1,gj:1,ws:1,elf:1,bt:1,mc:.7,gr:0,cr:1},
- south:{yt:.8,rr:1,ht:1,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:.4,cr:1},
- east:{yt:.6,rr:1,ht:.5,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:1,cr:0},
+ west:{gt:.3,yt:.5,rr:.7,ht:1,gjd:1,btd:1,mcd:.4,kob:.15,gj:1,ws:1,elf:.6,bt:1,mc:.4,gr:0,cr:1},
+ falsebay:{gt:0,yt:1,rr:1,ht:1,gjd:1,btd:1,mcd:.7,kob:1,gj:1,ws:1,elf:1,bt:1,mc:.7,gr:0,cr:1},
+ south:{gt:.5,yt:.8,rr:1,ht:1,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:.4,cr:1},
+ east:{gt:1,yt:.6,rr:1,ht:.5,gjd:1,btd:1,mcd:1,kob:1,gj:1,ws:1,elf:1,bt:1,mc:1,gr:1,cr:0},
  other:{}
 };
 function spotFit(sp,s){
@@ -873,6 +877,8 @@ document.getElementById('srcList').innerHTML=[
  ['Blacktail baits incl. chicken guts','https://www.onwaterapp.com/za/species/blacktail-za','onWater'],
  ['Musselcracker and steenbras baits around Gansbaai','https://xplorio.com/gansbaai/en/blog/great-outdoors/76276/fishing-around-gansbaai-with-oubaas-lesch-top-angling-fish-','Xplorio Gansbaai'],
  ['Garrick: live bait close to shore, location matters most','https://www.pressreader.com/south-africa/post-south-africa/20231108/282256670207251','The Post'],
+ ['Witsand (Breede mouth) known for kob and grunter','https://www.ecr.co.za/news/sport/video-boy-catches-large-grunter/','East Coast Radio'],
+ ['Breede River: garrick in summer; sand prawn and bloodworm on the banks','https://sandbox.thefisherman.co.za/?p=389','The Fisherman'],
  ['No-take zones in the Table Mountain National Park MPA','https://www.sanparks.org/parks/table-mountain/what-to-do/activities/fishing','SANParks'],
  ['Crayfish dates and limits 2026/27','https://www.timeout.com/cape-town/news/2027-dates-announced-120926','Time Out (from DFFE Gazette)']
 ].map(x=>`<li><span class="dot" style="background:var(--sea)"></span><span>${x[0]}. <a href="${x[1]}" style="color:var(--ink)">${x[2]}</a></span></li>`).join('');
@@ -1068,6 +1074,7 @@ const POPULAR=[
  {type:'fish',name:'Clifton',lat:-33.9391,lon:18.3704,face:'W',bottom:'mix',area:'Atlantic',src:'FishingBooker Cape Town guide',url:'https://fishingbooker.com/blog/?p=54083'},
  {type:'fish',name:'Bloubergstrand',lat:-33.8000,lon:18.4630,face:'W',bottom:'sand',area:'West Coast',src:'Fishing Reminder',url:'https://www.fishingreminder.com/fishing-times/africa/south-africa/province-of-the-western-cape'},
  {type:'fish',name:'Melkbosstrand',lat:-33.7270,lon:18.4400,face:'W',bottom:'mix',area:'West Coast',src:'Western Cape Government; Cape Town ETC',url:'https://www.westerncape.gov.za/fishing-western-cape'},
+ {type:'fish',name:'Witsand (Breede River mouth)',lat:-34.3991,lon:20.8244,face:'S',bottom:'sand',area:'Southern Cape',src:'East Coast Radio; The Fisherman; FOSAF fly-fishing reports',url:'https://www.ecr.co.za/news/sport/video-boy-catches-large-grunter/'},
  {type:'fish',name:'Struisbaai',lat:-34.8040,lon:20.0570,face:'S',bottom:'mix',area:'Overberg',src:'Fishing Reminder (top saltwater spot)',url:'https://www.fishingreminder.com/fishing-spots/za/western-cape'}
 ];
 function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel=spots.find(x=>x.name===p.name).id;store.set('sel',sel);data=null;dayKey=null;render();load(true);return}
@@ -1075,15 +1082,20 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17b';
+const APP_VERSION='2026-12-17c';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
-function addRecommended(){if(store.get('recAdded2',false))return;let n=0;
-  POPULAR.forEach((p,i)=>{if(spots.some(x=>x.name===p.name||(Math.abs(x.lat-p.lat)<.002&&Math.abs(x.lon-p.lon)<.002)))return;
+function addRecommended(){
+  let seen=store.get('recSeen',null);
+  if(!seen)seen=store.get('recAdded2',false)?POPULAR.filter(p=>!/Witsand/.test(p.name)).map(p=>p.name):[];
+  let n=0;
+  POPULAR.forEach((p,i)=>{if(seen.includes(p.name))return;seen.push(p.name);
+    if(spots.some(x=>x.name===p.name||(Math.abs(x.lat-p.lat)<.002&&Math.abs(x.lon-p.lon)<.002)))return;
     spots.push({id:'r'+i+'_'+Date.now(),name:p.name,lat:p.lat,lon:p.lon,face:p.face,bottom:p.bottom,base:8,mpa:p.mpa||p.warn||null,rec:p.type,src:p.src,url:p.url});n++});
   spots=spots.filter(x=>!/\(sample\)$/.test(x.name)||spots.length===1);
   if(!spots.find(x=>x.id===sel)){sel=(spots.find(x=>!x.rec)||spots[0]).id;store.set('sel',sel)}
-  store.set('spots',spots);store.set('recAdded2',true);if(n)setTimeout(()=>toast(`${n} recommended dive and fishing spots added to My spots`),800)}
+  store.set('spots',spots);store.set('recSeen',seen);store.set('recAdded2',true);
+  if(n)setTimeout(()=>toast(n===1?`${spots[spots.length-1].name} added to My spots`:`${n} recommended dive and fishing spots added to My spots`),800)}
 function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
 setInterval(liveBadge,30e3);
 setInterval(()=>{if(document.visibilityState==='visible')load(true)},10*60e3);
