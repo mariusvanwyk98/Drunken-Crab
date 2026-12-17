@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17k">
+<meta name="app-version" content="2026-12-17l">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -277,7 +277,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17k</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-17l</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -523,7 +523,7 @@ function compute(pack,s){
     const cV=clamp((h.vis-1.5)/4,0,1);
     h.cParts={swell:cW,wind:sWi,visibility:cV};if(h.cur!=null)h.cParts.current=clamp(1-(h.cur-.3)/.7,0,1);
     h._csc=cW**.5*sWi**.2*(.3+.7*cV)**.2;
-    const rate=i&&i<H.length-1&&h.sl!=null?Math.abs(H[i+1].sl-H[i-1].sl)/2/slMax:.5;
+    const rate=i&&i<H.length-1&&h.sl!=null?Math.abs(H[i+1].sl-H[i-1].sl)/2/slMax:.5;h.rate=rate;
     const hiNear=Math.min(...highs.map(k=>Math.abs(k-i)),99);
     const sT=h.sl==null?.6:clamp(.35+.65*Math.max(rate,hiNear<=2?1-hiNear/3:0),0,1);
     let sL=.45;if(h.sun){const dr=Math.abs(h.t-h.sun.rise)/36e5,ds=Math.abs(h.t-h.sun.set)/36e5;if(Math.min(dr,ds)<=1.5)sL=1;else if(!h.light)sL=.65}
@@ -603,6 +603,8 @@ const BAIT={
 /* ---------- species ---------- */
 const trap=(x,a,b,c,d)=>x==null?.6:x<=a||x>=d?0:x<b?(x-a)/(b-a):x<=c?1:(d-x)/(d-c);
 const lightOf=h=>{if(!h.sun)return h.light?'day':'night';const dr=Math.abs(h.t-h.sun.rise)/36e5,ds=Math.abs(h.t-h.sun.set)/36e5;return Math.min(dr,ds)<=1.5?'twilight':h.light?'day':'night'};
+function lw(h,day,night,tw){tw=tw??1;if(!h.sun)return h.light?day:night;const d=Math.min(Math.abs(h.t+1800e3-h.sun.rise),Math.abs(h.t+1800e3-h.sun.set))/36e5;const g=Math.exp(-((d/1.1)**2));const base=h.light?day:night;return base+(tw-base)*g}
+const tideF=(h,k)=>h.rate==null?1:(1-k)+k*clamp(h.rate,0,1);
 const inRange=(md,a,b)=>a<=b?md>=a&&md<=b:md>=a||md<=b;
 const clean=v=>v>=6?'clean':v>=3?'slightly dirty':'dirty';
 const SPECIES=[
@@ -620,16 +622,16 @@ const SPECIES=[
    const w=[h.he>=.5?'some white water on the rocks, where they feed':'too calm: they feed in the white water',`${(h.sst!=null?h.sst.toFixed(0):"?")} °C (best 15–19 °C)`];return{s,w}}},
  {id:'kob',tab:'fish',name:'Kob (kabeljou)',f:h=>{const L=lightOf(h);
    const tide=h.rising||h.toHigh<=1?1:.6;
-   const s=Math.sqrt(h.fParts.safety)*({night:1,twilight:1,day:.45}[L])*(h.vis<=3?1:h.vis<=6?.6:.3)*tide*([10,11,12,1,2,3,4].includes(h.month)?1:.6)*Math.min(1,moonF(h.t));
+   const s=tideF(h,.35)*Math.sqrt(h.fParts.safety)*lw(h,.45,1,1)*(h.vis<=3?1:h.vis<=6?.6:.3)*tide*([10,11,12,1,2,3,4].includes(h.month)?1:.6)*Math.min(1,moonF(h.t));
    const w=[h.vis<=3?'dirty, discoloured water, which kob love':'water quite clean, kob prefer it brown and murky',L==='day'?'bigger kob bite at night and at dusk/dawn':'low light, their best time',h.rising||h.toHigh<=1?'pushing tide or around high tide':'tide not ideal (best on the pushing tide)'];if(moonF(h.t)>1)w.push('spring tide (new/full moon) helps');return{s,w}}},
  {id:'gj',tab:'fish',name:'Galjoen',closed:md=>inRange(md,'10-15','02-29'),f:h=>{
-   const s=Math.sqrt(h.fParts.safety)*trap(h.he,.3,.8,2,3)*trap(h.vis,.8,2,5,8)*trap(h.sst,13,15,19,21)*({twilight:1,day:.9,night:.5}[lightOf(h)]);
+   const s=tideF(h,.2)*Math.sqrt(h.fParts.safety)*trap(h.he,.3,.8,2,3)*trap(h.vis,.8,2,5,8)*trap(h.sst,13,15,19,21)*lw(h,.9,.5,1);
    const w=[h.he>=.8?'waves breaking evenly with white foam, what galjoen want':'too calm: galjoen need foamy white water',h.vis>=2&&h.vis<=5?'slightly discoloured water, ideal':h.vis>5?'water too clear for galjoen':'very dirty water',`${(h.sst!=null?h.sst.toFixed(0):"?")} °C (best 15–19 °C)`];return{s,w}}},
  {id:'ws',tab:'fish',name:'White steenbras',f:h=>{
-   const s=Math.sqrt(h.fParts.safety)*trap(h.he,.5,1.2,1.8,2.8)*trap(h.wind,-1,0,20,40)*({twilight:1,day:.8,night:.7}[lightOf(h)]);
+   const s=tideF(h,.2)*Math.sqrt(h.fParts.safety)*trap(h.he,.5,1.2,1.8,2.8)*trap(h.wind,-1,0,20,40)*lw(h,.8,.7,1);
    const w=[h.he>=1.2&&h.he<=1.8?'1.2–1.8 m swell with white water, their favourite':`${h.he.toFixed(1)} m swell (best 1.2–1.8 m)`,h.wind<=20?'not too windy':'quite windy'];return{s,w}}},
  {id:'elf',tab:'fish',name:'Elf (shad)',closed:md=>inRange(md,'10-01','11-30'),f:h=>{const L=lightOf(h);
-   const s=Math.sqrt(h.fParts.safety)*({twilight:1,day:.55,night:.4}[L])*trap(h.vis,1.5,3,40,41);
+   const s=tideF(h,.2)*Math.sqrt(h.fParts.safety)*lw(h,.55,.4,1)*trap(h.vis,1.5,3,40,41);
    const w=[L==='twilight'?'sunrise/sunset, their most reliable time':'best right at sunrise or sunset',h.vis>=3?'fairly clean water':'water very dirty'];return{s,w}}},
  {id:'btd',tab:'dive',name:'Blacktail (dassie)',f:h=>{
    const s=trap(h.vis,1,3,40,41)*trap(h.he,0,.3,1.4,2)*Math.sqrt(h.dParts.swell)*(h.light?1:0);
@@ -638,31 +640,31 @@ const SPECIES=[
    const s=trap(h.vis,1.5,4,40,41)*Math.sqrt(h.dParts.swell)*(h.rising?1:.75)*([12,1,2].includes(h.month)?.8:1)*(h.light?1:0);
    const w=['rocky reef and kelp down to about 20 m',h.rising?'rising tide pushes them into the shallows':'falling tide: they sit deeper'];if([12,1,2].includes(h.month))w.push('summer heat pushes the big ones deeper');return{s,w}}},
  {id:'bt',tab:'fish',name:'Blacktail (dassie)',f:h=>{
-   const s=Math.sqrt(h.fParts.safety)*trap(h.he,.2,.6,1.8,2.6)*({twilight:1,day:.9,night:.4}[lightOf(h)]);
+   const s=tideF(h,.2)*Math.sqrt(h.fParts.safety)*trap(h.he,.2,.6,1.8,2.6)*lw(h,.9,.4,1);
    const w=[h.he>=.6?'white water in the gullies, where they feed':'quite calm: they like the surge zone','found all year, stay close to home'];return{s,w}}},
  {id:'mc',tab:'fish',name:'White musselcracker',f:h=>{
-   const s=Math.sqrt(h.fParts.safety)*trap(h.he,.3,.8,2,3)*(h.rising?1:.6)*([12,1,2].includes(h.month)?.8:1)*({twilight:1,day:.85,night:.6}[lightOf(h)]);
+   const s=tideF(h,.35)*Math.sqrt(h.fParts.safety)*trap(h.he,.3,.8,2,3)*(h.rising?1:.6)*([12,1,2].includes(h.month)?.8:1)*lw(h,.85,.6,1);
    const w=[h.rising?'incoming tide: they move up into the gullies to feed':'falling tide (best on the incoming tide)'];if([12,1,2].includes(h.month))w.push('summer heat: big ones move deeper');return{s,w}}},
  {id:'gr',tab:'fish',name:'Garrick (leervis)',f:h=>{
-   const s=Math.sqrt(h.fParts.safety)*trap(h.he,.5,1.2,2.5,3.5)*([6,7,8].includes(h.month)?1:.55)*({twilight:1,day:.8,night:.5}[lightOf(h)]);
+   const s=tideF(h,.2)*Math.sqrt(h.fParts.safety)*trap(h.he,.5,1.2,2.5,3.5)*([6,7,8].includes(h.month)?1:.55)*lw(h,.8,.5,1);
    const w=[h.he>=1.2?'turbulent surf, where they hunt best':'surf a bit calm for garrick',[6,7,8].includes(h.month)?'winter: their peak season':'peak season is winter (June–August)'];return{s,w}}},
  {id:'gt',tab:'fish',name:'Spotted grunter',f:h=>{
-   const s=Math.sqrt(h.fParts.safety)*(h.rising?1:.6)*trap(h.vis,1,2.5,40,41)*([10,11,12,1,2,3,4].includes(h.month)?1:.7)*({twilight:1,day:.85,night:.5}[lightOf(h)]);
+   const s=tideF(h,.35)*Math.sqrt(h.fParts.safety)*(h.rising?1:.6)*trap(h.vis,1,2.5,40,41)*([10,11,12,1,2,3,4].includes(h.month)?1:.7)*lw(h,.85,.5,1);
    const w=['estuary and sand-flat fish',h.rising?'incoming tide pushing onto the flats':'falling tide (best on the incoming tide)'];return{s,w}}},
  {id:'ytb',tab:'boat',name:'Yellowtail',f:h=>{const L=lightOf(h);
-   const s=(h.boat/100)*trap(h.sst,12.5,15,21,24)*trap(h.vis,2.5,6,40,41)*(h.sstDrop<-1.5?.4:1)*([10,11,12,1,2,3,4,5].includes(h.month)?1:.5)*({twilight:1,day:.85,night:0}[L]);
+   const s=tideF(h,.2)*(h.boat/100)*trap(h.sst,12.5,15,21,24)*trap(h.vis,2.5,6,40,41)*(h.sstDrop<-1.5?.4:1)*([10,11,12,1,2,3,4,5].includes(h.month)?1:.5)*lw(h,.85,0,1);
    const w=[(h.sst??15)>=15?`water ${h.sst!=null?h.sst.toFixed(0):'?'} °C (they like 15 °C+)`:`water only ${h.sst!=null?h.sst.toFixed(0):'?'} °C, they prefer 15 °C+`,h.vis>=6?'clean water':'water not very clean: they like clean blue water','look for diving seabirds over baitfish'];return{s,w}}},
  {id:'snk',tab:'boat',name:'Snoek',f:h=>{const L=lightOf(h);
-   const s=(h.boat/100)*([5,6,7,8,9,10].includes(h.month)?1:.45)*({twilight:1,day:.8,night:0}[L]);
+   const s=tideF(h,.2)*(h.boat/100)*([5,6,7,8,9,10].includes(h.month)?1:.45)*lw(h,.8,0,1);
    const w=[[5,6,7,8,9,10].includes(h.month)?'winter: snoek run season':'out of their main winter run','often found on current lines and colour changes'];return{s,w}}},
  {id:'tun',tab:'boat',name:'Tuna',f:h=>{
-   const s=(h.boat/100)*([11,12,1,2,3,4,5,6].includes(h.month)?1:.4)*(h.light?1:0)*clamp(1-(h.wave-1.5)/1.5,0,1);
+   const s=tideF(h,.2)*(h.boat/100)*([11,12,1,2,3,4,5,6].includes(h.month)?1:.4)*(h.light?1:0)*clamp(1-(h.wave-1.5)/1.5,0,1);
    const w=['offshore, 30–80 km out',[11,12,1,2,3,4,5,6].includes(h.month)?'November–June, when warm Agulhas water is close':'out of the main season (November–June)'];return{s,w}}},
  {id:'rrb',tab:'boat',name:'Red roman',f:h=>{const L=lightOf(h);
-   const s=(h.boat/100)*trap(h.sst,11,13,21,24)*(h.sstDrop<-1.5?.5:1)*({twilight:.8,day:1,night:.1}[L]);
+   const s=tideF(h,.2)*(h.boat/100)*trap(h.sst,11,13,21,24)*(h.sstDrop<-1.5?.5:1)*lw(h,1,.1,.8);
    const w=['reef fish, bottom fishing over rocky reef',(h.sst??13)>=13?'water warm enough':'cold water slows them'];return{s,w}}},
  {id:'kbb',tab:'boat',name:'Kob',f:h=>{const L=lightOf(h);
-   const s=(h.boat/100)*([10,11,12,1,2,3,4].includes(h.month)?1:.6)*({night:.6,twilight:1,day:.7}[L]);
+   const s=tideF(h,.35)*(h.boat/100)*([10,11,12,1,2,3,4].includes(h.month)?1:.6)*lw(h,.7,.6,1);
    const w=[[10,11,12,1,2,3,4].includes(h.month)?'summer: kob season in False Bay':'off season',L==='twilight'?'low light, a good time':'best at dawn and dusk'];return{s,w}}},
  {id:'cr',tab:'cray',name:'Crayfish (kreef)',closed:md=>!CRAY_DAYS.some(d=>d.slice(5)===md),f:h=>{
    const s=h.crayOpen?h.cray/100:0;
@@ -1212,7 +1214,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17k';
+const APP_VERSION='2026-12-17l';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
