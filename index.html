@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-17c">
+<meta name="app-version" content="2026-12-17d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -51,7 +51,8 @@ button{cursor:pointer}
     <button class="ib" id="editBtn" aria-label="Spot settings">⚙</button>
   </div>
   <h1 id="spotName">Drunken Crab</h1>
-  <div class="mute small" id="spotMeta">Loading…</div>
+  <a id="spotMeta" class="small" style="color:var(--mute);text-decoration:underline;text-underline-offset:3px">Loading…</a>
+  <div><a id="dirBtn" class="btn" style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;text-decoration:none;min-height:44px;padding:10px 16px">📍 Directions in Maps</a></div>
   <div class="small" id="live" style="margin-top:8px;display:inline-flex;gap:6px;align-items:center;background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:99px;padding:4px 12px"><span id="liveDot" style="width:8px;height:8px;border-radius:50%;background:var(--mute)"></span><span id="liveTxt">Loading</span></div>
   <button class="ib" id="starBtn" aria-label="Save spot" style="height:34px;min-width:40px;font-size:17px;margin-left:6px;vertical-align:middle">☆</button>
   <button class="ib" id="shareBtn" aria-label="Share summary" style="height:34px;min-width:40px;font-size:17px;margin-left:6px;vertical-align:middle">↗</button>
@@ -264,7 +265,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" style="color:var(--ink)"></p>
 <p class="foot" id="foot"></p>
 <p style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" style="text-align:center">Drunken Crab version 2026-12-17c</p>
+<p class="foot" style="text-align:center">Drunken Crab version 2026-12-17d</p>
 <button class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -544,6 +545,7 @@ const verdict=(sc,kind,day)=>kind==='cray'&&typeof spot==='function'&&regionOf(s
 const tcol=sc=>sc>=65?'#3ccf8e':sc>=40?'#e3b93f':sc>0?'#a2473b':'#22313d';
 const hm=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
 const dayLabel=d=>{const t=wall(d+'T00:00');const x=new Date(t);return DOW[x.getUTCDay()]+' '+x.getUTCDate()+' '+MON[x.getUTCMonth()]};
+const mapsUrl=(x,dir)=>dir?`https://www.google.com/maps/dir/?api=1&destination=${(+x.lat).toFixed(5)},${(+x.lon).toFixed(5)}`:`https://www.google.com/maps/search/?api=1&query=${(+x.lat).toFixed(5)},${(+x.lon).toFixed(5)}`;
 const nextCray=d=>CRAY_DAYS.find(x=>x>=d)||null;
 const LIM={swell:'swell (surge)',wind:'wind',visibility:'murky water',current:'strong current',safety:'rough sea',tide:'slow tide',light:'time of day',pressure:'air pressure'};
 const VSUB={'NOT HERE':'No West Coast rock lobster east of Cape Agulhas',CLOSED:'Crayfish season is closed today',GO:'Good conditions to dive',BORDERLINE:'Divable, but not great',"NO-GO":'Rather stay out of the water',GOOD:'Good time to fish',FAIR:'Worth a try',POOR:'Fish probably won\'t bite'};
@@ -655,10 +657,10 @@ function speciesDay(sp,day){
 /* ---------- render ---------- */
 function render(){
   const s=spot();
-  $('spotName').textContent=s.name;
+  $('spotName').textContent=s.name;$('spotMeta').href=mapsUrl(s);$('dirBtn').href=mapsUrl(s,true);
   $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face}`;
   $('mySpotsCount').textContent=`${spots.length} saved`;
-  const row=x=>`<button class="res-btn" data-sid="${esc(x.id)}" style="${x.id===sel?'border-color:var(--gold)':''}"><b>${x.fav?'★ ':''}${esc(x.name)}</b>${x.id===sel?' <span class="small" style="color:var(--gold)">· showing</span>':''}<br><span class="small mute">${x.rec?`Recommended by ${esc(x.src||'')}`:`${(+x.lat).toFixed(4)}, ${(+x.lon).toFixed(4)} · sea to the ${x.face}`}</span>${x.mpa?`<br><span class="small" style="color:var(--bad)">${esc(x.mpa)}</span>`:''}</button>`;
+  const row=x=>`<div style="display:flex;gap:6px;align-items:stretch"><button class="res-btn" data-sid="${esc(x.id)}" style="flex:1;${x.id===sel?'border-color:var(--gold)':''}"><b>${x.fav?'★ ':''}${esc(x.name)}</b>${x.id===sel?' <span class="small" style="color:var(--gold)">· showing</span>':''}<br><span class="small mute">${x.rec?`Recommended by ${esc(x.src||'')}`:`${(+x.lat).toFixed(4)}, ${(+x.lon).toFixed(4)} · sea to the ${x.face}`}</span>${x.mpa?`<br><span class="small" style="color:var(--bad)">${esc(x.mpa)}</span>`:''}</button><a href="${mapsUrl(x,true)}" aria-label="Directions to ${esc(x.name)}" style="margin-top:6px;display:flex;align-items:center;justify-content:center;min-width:48px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-decoration:none;font-size:20px">📍</a></div>`;
   const grp=(t,arr)=>arr.length?`<h3 style="margin:14px 0 2px;font-size:14px;color:var(--gold)">${t}</h3>`+arr.map(row).join(''):'';
   $('mySpotsList').innerHTML=grp('My own spots',spots.filter(x=>!x.rec))+grp('Recommended dive spots',spots.filter(x=>x.rec==='dive'))+grp('Recommended fishing spots',spots.filter(x=>x.rec==='fish'));
   $('spotSel').innerHTML=[...spots].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)).map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${x.fav?'★ ':''}${esc(x.name)}</option>`).join('');
@@ -997,7 +999,7 @@ function drawPins(){
   POPULAR.forEach((p,i)=>{if(spots.some(x=>x.name===p.name))return;
     const c=L.circleMarker([p.lat,p.lon],{radius:7,color:p.mpa&&/No-take zone/.test(p.mpa)?'#e5604f':'#e3b93f',weight:3,fillColor:'#0b1620',fillOpacity:.9}).addTo(pins);
     c.bindTooltip(p.name,{direction:'top',offset:[0,-8],className:'plabel'});
-    c.bindPopup(`<b style="font-size:15px">${esc(p.name)}</b><div class="small" style="color:var(--mute);margin:4px 0 8px">Popular dive spot · ${p.bottom==='rock'?'rocky reef':'rock and sand'}${p.mpa?`<br><span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</div><button class="btn" data-addpop="${i}" style="width:100%">Add to my spots</button>`,{className:'newpop'});
+    c.bindPopup(`<b style="font-size:15px">${esc(p.name)}</b><div class="small" style="color:var(--mute);margin:4px 0 8px">Popular dive spot · ${p.bottom==='rock'?'rocky reef':'rock and sand'}${p.mpa?`<br><span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</div><button class="btn" data-addpop="${i}" style="width:100%">Add to my spots</button><a href="${mapsUrl(p,true)}" style="display:block;text-align:center;margin-top:8px;color:var(--ink)">📍 Directions in Maps</a>`,{className:'newpop'});
     c.on('click',ev=>L.DomEvent.stopPropagation(ev));
   });
   spots.forEach(x=>{
@@ -1082,7 +1084,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-17c';
+const APP_VERSION='2026-12-17d';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
