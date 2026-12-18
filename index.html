@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-18a">
+<meta name="app-version" content="2026-12-18b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -277,7 +277,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18a</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18b</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -1202,6 +1202,7 @@ const POPULAR=[
  // FISH: recommended by the Western Cape Government, local media and fishing guides (positions approximate: move the pin to your exact rock or beach)
  {type:'fish',name:'Rooikrans (Cape Point)',lat:-34.3412,lon:18.4740,face:'E',bottom:'rock',area:'False Bay',src:'Western Cape Government; Cape Town ETC; ShowMe',url:'https://www.capetownetc.com/?p=254473',warn:'Dangerous ledges in big swell: anglers have been washed off'},
  {type:'fish',name:'Kalk Bay harbour wall',lat:-34.1292,lon:18.4505,face:'E',bottom:'mix',area:'False Bay',src:'Fishing Reminder (False Bay hotspots)',url:'https://www.fishingreminder.com/fishing-spots/za/western-cape'},
+ {type:'fish',name:'Muizenberg (Zandvlei camp site)',lat:-34.1062,lon:18.4768,face:'S',bottom:'sand',area:'False Bay',note:'Beach in front of Zandvlei Resort and the Zandvlei mouth. Garrick in the vlei are catch and release only.',src:'City of Cape Town: Zandvlei Resort (fishing listed); Zandvlei Trust',url:'https://www.capetown.gov.za/Family%20and%20home/see-all-city-facilities/our-recreational-facilities/Resorts/Zandvlei%20Resort'},
  {type:'fish',name:'Strandfontein / Swartklip',lat:-34.0880,lon:18.5570,face:'S',bottom:'sand',area:'False Bay',src:'TurtleSA Cape Town fishing guide; FishingBooker',url:'https://ftp.turtlesa.com/fishing.html'},
  {type:'fish',name:"Gordon's Bay",lat:-34.1600,lon:18.8650,face:'SW',bottom:'mix',area:'False Bay',src:'Fishing Reminder (False Bay hotspots)',url:'https://www.fishingreminder.com/fishing-spots/za/western-cape'},
  {type:'fish',name:'Kommetjie Bay',lat:-34.1380,lon:18.3250,face:'W',bottom:'mix',area:'Atlantic',src:'Western Cape Government',url:'https://www.westerncape.gov.za/fishing-western-cape'},
@@ -1223,7 +1224,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-18a';
+const APP_VERSION='2026-12-18b';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
