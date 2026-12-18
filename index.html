@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-18b">
+<meta name="app-version" content="2026-12-18c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -277,7 +277,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18b</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18c</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -1192,6 +1192,8 @@ const POPULAR=[
  {type:'dive',name:'Glencairn Quarry',lat:-34.1565,lon:18.4402,face:'E',bottom:'rock',area:'False Bay',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
  {type:'dive',name:'Bikini Beach (Gordon\'s Bay)',lat:-34.1654,lon:18.8582,face:'SW',bottom:'mix',area:'False Bay',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
  {type:'dive',name:'Blousteen (Rooi-Els)',lat:-34.2743,lon:18.8352,face:'W',bottom:'rock',area:'False Bay',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
+ {type:'dive',name:'Pringle Bay – Rooi-Els gullies (kreef)',lat:-34.3230,lon:18.8180,face:'W',bottom:'rock',area:'False Bay',src:'Local crayfish dive info (rocky coves and kelp gullies along the R44); SeaKeys Rooi-Els sites',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
+ {type:'dive',name:'Hangklip – Moonlight Bay / Maasbaai (kreef)',lat:-34.3790,lon:18.8235,face:'W',bottom:'rock',area:'False Bay',src:'Local crayfish dive info: coves and kelp gullies north of Hangklip lighthouse, access via Maasbaai slipway',url:'https://en.wikivoyage.org/wiki/Diving_the_Cape_Peninsula_and_False_Bay'},
  {type:'dive',name:'Rooi-Els Point',lat:-34.2952,lon:18.8127,face:'W',bottom:'rock',area:'False Bay',src:'Wikivoyage Cape dive guide',url:'https://en.wikivoyage.org/wiki/Rooi-els_Point'},
  {type:'dive',name:'Oudekraal (Coral Gardens)',lat:-33.9878,lon:18.3471,face:'W',bottom:'rock',area:'Atlantic',src:'Travelstart dive guide; SeaKeys',url:'https://www.travelstart.co.za/blog/?p=16722',mpa:'Next to the Karbonkelberg no-take zone: check the boundary before spearing'},
  {type:'dive',name:'Logies Bay (Llandudno)',lat:-34.0042,lon:18.3422,face:'W',bottom:'rock',area:'Atlantic',src:'SeaKeys dive-site register',url:'https://www.inaturalist.org/projects/seakeys-s-afr'},
@@ -1224,7 +1226,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-18b';
+const APP_VERSION='2026-12-18c';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
