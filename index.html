@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-18e">
+<meta name="app-version" content="2026-12-18f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -286,7 +286,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18e</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18f</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -790,7 +790,7 @@ function render(){
   const hs=data.H.filter(h=>h.day===dayKey);
   const h=b?b.mid:hs[Math.floor(hs.length/2)];
   const onTxt=h.on>.3?'blowing onto the shore':h.on<-.3?'blowing off the shore':'blowing along the shore';
-  const tRes=((s.tideOff||0)-Math.round((s.tideOff||0)/60)*60)*6e4;
+  const tRes=((s.tideOff||0)-Math.round((s.tideOff||0)/60)*60)*6e4;gTRes=tRes;
   const nextHi=data.highs.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t+tRes));
   const nextLo=data.lows.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t+tRes));
   const tideDir=(()=>{const i=data.H.indexOf(h);if(h.sl==null||!data.H[i+1])return '';return data.H[i+1].sl>h.sl?'rising':'falling'})();
@@ -818,7 +818,8 @@ function render(){
     ['How far you can see',`${h.vis.toFixed(1)}<small> m</small>`,data.cal.n?`estimate, tuned with ${data.cal.n} of your dive${data.cal.n>1?'s':''}`:'estimate; log dives to improve it'],
     ['Water temperature',`${h.sst!=null?h.sst.toFixed(1):'–'}<small> °C</small>`,h.sst==null?'':h.sstDrop<-1.5?'dropped fast: cold, often cleaner water':h.sst<14?'very cold: 7 mm suit':h.sst<17?'cold: 5–7 mm suit':'mild: 3–5 mm suit'],
     ['Current strength',h.cur!=null?`${h.cur.toFixed(1)}<small> m/s</small>`:'–',h.cur==null?'no data at this spot':`${h.cur<.2?'very weak':h.cur<.4?'weak: easy':h.cur<.6?'moderate: you will feel it':h.cur<.9?'strong: tiring to swim against':'very strong: stay out'}${h.curDir!=null?`, flowing towards the ${compass(h.curDir)}`:''} (${(h.cur*1.944).toFixed(1)} knots)`],
-    ['High tide',nextHi.length?nextHi.join(', '):'–',nextLo.length?'low tide '+nextLo.join(', '):''],
+    ['High tide ▲',nextHi.length?nextHi.join('<small> & </small>'):'–','water at its highest'],
+    ['Low tide ▼',nextLo.length?nextLo.join('<small> & </small>'):'–',kind==='cray'?'best time for crayfish':'water at its lowest, rocks and gullies exposed'],
     ['Sunrise – sunset',h.sun?`${hm(h.sun.rise)}<small> – </small>${hm(h.sun.set)}`:'–',moonName(h.t)]
   ];
   $('stats').innerHTML=st.map(x=>`<div><div class="lab">${x[0]}</div><div class="val num">${x[1]}</div><div class="sub">${esc(x[2])}</div></div>`).join('');
@@ -927,6 +928,7 @@ function render(){
   $('foot').textContent=`Live data: refreshed every time you open the app, every 10 minutes while it is open, and whenever you come back to it. Forecast models themselves update several times a day (wind hourly to 3-hourly, waves about twice a day), so the app always shows the newest run. Last fetched ${ago(data.at)}. Waves: average of ${data.waveModels.length} forecast models (${nm(data.waveModels)}). Wind: average of ${data.windModels.length} models (${nm(data.windModels)}). Rain, pressure, water temperature, current and tide: Open-Meteo. All data via Open-Meteo. Visibility and fish chances are estimates worked out from this data. Tides are rough near the coast, so use official tide tables. Always look at the water yourself and never dive alone.`;
 }
 let charts=[];
+let gTRes=0;
 function drawAll(){charts.forEach(drawChart)}
 function drawChart({c,i,hs,b,sh}){
   const svg=$('cs'+i);if(!svg)return;const W=svg.clientWidth||320,Hh=96;
@@ -943,6 +945,8 @@ function drawChart({c,i,hs,b,sh}){
     if(fill)out+=`<path d="${d}L${pts[pts.length-1][0]} ${Hh}L${pts[0][0]} ${Hh}Z" fill="${col}" opacity=".15"/>`;
     out+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`;
   });
+  if(c.k[0][0]==='sl'&&data){hs.forEach(h=>{const gi=data.H.indexOf(h);const isH=data.highs.includes(gi),isL=data.lows.includes(gi);if(!isH&&!isL)return;const px=x(h.hr+.5),py=y(h.sl);const col=isH?'#5aa9e6':'#e3b93f';const ty=Math.max(11,py-7);
+    out+=`<circle cx="${px}" cy="${py}" r="3.5" fill="${col}"/><text x="${Math.min(Math.max(px,32),W-32)}" y="${ty}" fill="${col}" font-size="11" font-weight="700" text-anchor="middle">${isH?'High':'Low'} ${hm(h.t+gTRes)}</text>`})}
   out+=`<line x1="${x(sh.hr+.5)}" x2="${x(sh.hr+.5)}" y1="0" y2="${Hh}" stroke="#e3b93f" stroke-width="1.5"/>`;
   svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=out;
   const ref=sh;const k0=c.k[0][0];
@@ -1273,7 +1277,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-18e';
+const APP_VERSION='2026-12-18f';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
