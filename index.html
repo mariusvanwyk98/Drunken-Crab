@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-18c">
+<meta name="app-version" content="2026-12-18d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -49,6 +49,7 @@ button{cursor:pointer}
     <select id="spotSel" aria-label="Spot"></select>
     <button class="ib" id="addBtn" aria-label="Add spot">+</button>
     <button class="ib" id="editBtn" aria-label="Spot settings">⚙</button>
+    <button class="ib" id="deskBtn" aria-label="Switch to desktop view" title="Desktop / phone view">🖥</button>
   </div>
   <h1 id="spotName">Drunken Crab</h1>
   <a id="spotMeta" class="small" style="color:var(--mute);text-decoration:underline;text-underline-offset:3px">Loading…</a>
@@ -277,7 +278,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18c</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18d</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -290,6 +291,20 @@ button{cursor:pointer}
 .off{display:none!important}
 body.sub .hero h1{font-size:28px;margin-top:12px}
 body.sub #spotMeta,body.sub #dirBtn,body.sub #live,body.sub #starBtn,body.sub #shareBtn{display:none!important}
+</style>
+<style>
+body.desk .wrap{max-width:1280px;padding:0 24px 110px;columns:2;column-gap:18px}
+body.desk .wrap>*{break-inside:avoid;-webkit-column-break-inside:avoid}
+body.desk .wrap>.card{display:block;margin-top:0;margin-bottom:16px}
+body.desk .wrap>.card.off,body.desk .wrap>.off{display:none!important}
+body.desk .wrap>.mapc,body.desk .wrap>[data-tab="today"]:not(.card){column-span:all;-webkit-column-span:all}
+body.desk .wrap>.mapc{margin-bottom:16px}
+body.desk #map{height:70vh}
+body.desk .hero .in{max-width:1280px;padding:0 8px}
+body.desk .hero h1{font-size:52px}
+body.desk .tabbar .in{max-width:760px}
+body.desk .tabbar button{flex-direction:row;justify-content:center;gap:8px;font-size:14px}
+body.desk #goBtn{max-width:640px!important}
 </style>
 <nav class="tabbar" aria-label="Sections"><div class="in">
   <button data-go="today"><svg viewBox="0 0 24 24"><path d="M3 12c3-4 6-4 9 0s6 4 9 0"/><path d="M3 17c3-4 6-4 9 0s6 4 9 0"/><circle cx="17" cy="6" r="2.5"/></svg>Today</button>
@@ -1027,6 +1042,11 @@ function setTab(t,noScroll){curTab=t;store.set('tab',t);
   if(!noScroll)window.scrollTo({top:0});
   setTimeout(()=>{if(t==='spots'&&map){map.invalidateSize()}if(t==='hours'&&typeof drawAll==='function')drawAll()},60)}
 document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setTab(b.dataset.go)});
+/* ---------- desktop view toggle ---------- */
+function setDesk(on,save){document.body.classList.toggle('desk',on);const b=$('deskBtn');b.textContent=on?'📱':'🖥';b.setAttribute('aria-label',on?'Switch to phone view':'Switch to desktop view');if(save)store.set('desk',on);
+  setTimeout(()=>{if(map)map.invalidateSize();if(typeof drawAll==='function'&&curTab==='hours')drawAll()},80)}
+$('deskBtn').onclick=()=>{setDesk(!document.body.classList.contains('desk'),true);toast(document.body.classList.contains('desk')?'Desktop view':'Phone view')};
+setDesk(store.get('desk',null)??(innerWidth>=1024),false);
 /* ---------- events ---------- */
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;dayKey=b.dataset.d;selHr=null;render()});
 $('recList').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayKey=b.dataset.d;selHr=null;render();setTab('today')});
@@ -1226,7 +1246,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-18c';
+const APP_VERSION='2026-12-18d';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
