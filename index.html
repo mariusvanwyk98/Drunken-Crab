@@ -1440,6 +1440,11 @@ window.addEventListener('online',()=>load(true));
 setTab(curTab,true);addRecommended();addMine();checkUpdate();setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 render();load(true);
 }
+
+/* ---------- auto-update: reload once if a newer version is live ---------- */
+const APP_V='2026-12-20-icons';
+function checkUpdate(){try{fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const APP_V='([^']+)'/);if(m&&m[1]!==APP_V&&sessionStorage.getItem('dcReload')!==m[1]){sessionStorage.setItem('dcReload',m[1]);location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})}catch(e){}}
+checkUpdate();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 </script>
 </body>
 </html>
