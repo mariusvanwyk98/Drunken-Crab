@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-20a">
+<meta name="app-version" content="2026-12-20b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -159,6 +159,15 @@ button{cursor:pointer}
   <div id="seaParts"></div>
   <p class="small mute" style="margin-top:8px">Pearler: under about 0.6 m at your spot and little wind. Good: up to about 1 m. Bumpy: up to 1.4 m or wind blowing in. Rough: bigger, with strong surge. Big and dangerous: over about 2 m at the spot. Swell out at sea is bigger than what reaches a sheltered spot; the app works out how much wraps in.</p>
 </section>
+<section data-tab="today" class="card" id="visCard">
+  <h2 class="ch2" id="visHead">Visibility</h2>
+  <div id="visDay" style="font-size:18px;margin:6px 0 10px"></div>
+  <div id="visParts"></div>
+  <div id="visWhy" class="small" style="margin-top:10px"></div>
+  <h3 style="margin:16px 0 6px;font-size:15px">Visibility this week</h3>
+  <div id="visWeek" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end"></div>
+  <p class="small mute" style="margin-top:10px" id="visNote"></p>
+</section>
 <section data-tab="today" class="card"><div class="grid" id="stats"></div></section>
 
 
@@ -286,7 +295,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-18f</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-20b</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -768,6 +777,27 @@ function render(){
     $('seaDay').innerHTML=`<b style="color:${r[1]}">${r[2]} ${r[0]}</b> <span class="small mute">· up to ${mx.he.toFixed(1)} m at your spot · swell ${swellTxt(mx)}</span>`;
     $('seaParts').innerHTML=parts.map(([n,a,b])=>{const ph=dh.filter(h=>h.hr>=a&&h.hr<b);if(!ph.length)return'';const w=ph.reduce((x,h)=>seaRate(h)>seaRate(x)?h:x,ph[0]);const rr=SEA_R[seaRate(w)];
       return `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><div><b>${n}</b> <span class="small mute">${pad(a)}:00–${pad(b)}:00</span><div class="small mute">${w.he.toFixed(1)} m at the spot · swell ${(w.swH??w.wave??0).toFixed(1)} m / ${Math.round(w.swP??w.per??0)} s · wind ${Math.round(w.wind)} km/h ${w.on>.3?'onshore':w.on<-.3?'offshore':'cross-shore'}</div></div><div style="color:${rr[1]};font-weight:700;white-space:nowrap">${rr[2]} ${rr[0]}</div></div>`}).join('')}}
+  // visibility for the chosen day + week outlook
+  {const VR=v=>v<2?['Murky','var(--bad)']:v<4?['Fair','var(--gold)']:v<7?['Good','var(--go)']:['Clean','var(--go)'];
+   const avgV=a=>a.reduce((x,h)=>x+h.vis,0)/a.length;
+   const dh=data.H.filter(h=>h.day===dayKey),xs=dh.filter(h=>h.hr>=6&&h.hr<20);
+   if(xs.length){const av=avgV(xs),lo=Math.min(...xs.map(h=>h.vis)),hi=Math.max(...xs.map(h=>h.vis)),r=VR(av);
+    $('visHead').textContent='Visibility, '+dayLabel(dayKey);
+    $('visDay').innerHTML=`<b style="color:${r[1]}">${r[0]}: about ${av.toFixed(1)} m</b> <span class="small mute">· ${lo.toFixed(1)}–${hi.toFixed(1)} m in daylight</span>`;
+    $('visParts').innerHTML=[['Early morning',5,9],['Morning',9,12],['Afternoon',12,16],['Late afternoon',16,20]].map(([n,a,b2])=>{const ph=dh.filter(h=>h.hr>=a&&h.hr<b2);if(!ph.length)return'';const v=avgV(ph),rr=VR(v);
+      return `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><div><b>${n}</b> <span class="small mute">${pad(a)}:00–${pad(b2)}:00</span></div><div style="color:${rr[1]};font-weight:700;white-space:nowrap">${v.toFixed(1)} m · ${rr[0]}</div></div>`}).join('');
+    const m=xs[Math.floor(xs.length/2)],why=[];
+    why.push(m.surge>1.2?['Big surge is stirring up sand and silt','bad']:m.surge>.7?['Some surge is lifting sand off the bottom','gold']:['Little surge, so the bottom stays settled','go']);
+    if(m.windTerm>.5)why.push(['Wind has been blowing onto the shore, pushing dirty water in','bad']);else if(m.windTerm<-.3)why.push(['Wind off the land has been cleaning the water','go']);
+    if(m.rain48>15)why.push([`Rain (${Math.round(m.rain48)} mm in 2 days) washes muddy runoff into the sea`,'bad']);else if(m.rain48>4)why.push([`Some rain (${Math.round(m.rain48)} mm in 2 days) may cloud it near river mouths`,'gold']);
+    if(m.sstDrop<-1.5)why.push([`Water dropped ${Math.abs(m.sstDrop).toFixed(1)} °C in a day: cold, clean upwelling (often clear, but very cold)`,'go']);
+    $('visWhy').innerHTML='<b>Why:</b>'+why.map(([t,c])=>`<div style="padding:3px 0"><span style="color:var(--${c})">●</span> ${t}</div>`).join('')}
+   const wk=data.days.map(d=>{const a=data.H.filter(h=>h.day===d&&h.hr>=6&&h.hr<20);return[d,a.length?avgV(a):null]});
+   const top=Math.max(8,...wk.map(x=>x[1]||0));
+   $('visWeek').innerHTML=wk.map(([d,v])=>{const x=new Date(wall(d+'T00:00'));const r=v!=null?VR(v):['','var(--mute)'];
+     return `<button data-vd="${d}" style="all:unset;cursor:pointer;text-align:center;padding:4px 0;border-radius:10px;${d===dayKey?'background:var(--card2);outline:1px solid var(--gold)':''}"><div class="small" style="font-weight:700;color:${r[1]}">${v!=null?v.toFixed(1):'–'}</div><div style="height:${v!=null?Math.max(6,Math.round(60*v/top)):2}px;background:${r[1]};border-radius:4px;margin:4px 6px"></div><div class="small mute">${d===data.todayKey?'Today':DOW[x.getUTCDay()]}</div></button>`}).join('');
+   const n=calib(data.H,sel).n;
+   $('visNote').textContent=`Metres you can see underwater, averaged over daylight. Murky: under 2 m. Fair: 2–4 m. Good: 4–7 m. Clean: 7 m or more. This is an estimate from swell, wind, rain and water temperature${n?`, tuned to this spot from ${n} logged dive${n>1?'s':''}`:''}. Log what you actually saw after a dive (More tab) to make it sharper.`}
   // verdict
   const b=best(dayKey,kind);const sc=b?b.avg:0;const v=verdict(sc,kind,dayKey);
   $('vWord').textContent=v[0];$('vWord').style.color=v[1];
@@ -1080,6 +1110,7 @@ $('deskBtn').onclick=()=>{setDesk(!document.body.classList.contains('desk'),true
 setDesk(store.get('desk',null)??(innerWidth>=1024),false);
 /* ---------- events ---------- */
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;dayKey=b.dataset.d;selHr=null;render()});
+$('visWeek').addEventListener('click',e=>{const b=e.target.closest('[data-vd]');if(!b)return;dayKey=b.dataset.vd;selHr=null;render()});
 $('recList').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;dayKey=b.dataset.d;selHr=null;render();setTab('today')});
 $('strip').addEventListener('click',e=>{const i=e.target.closest('i');if(!i)return;selHr=+i.dataset.h;render()});
 $('moreBtn').onclick=()=>{const c=$('charts2');c.hidden=!c.hidden;$('moreBtn').textContent=c.hidden?'More: current, water temperature and tide':'Hide current, water temperature and tide';drawAll()};
@@ -1277,7 +1308,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-20a';
+const APP_VERSION='2026-12-20b';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
