@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-18f">
+<meta name="app-version" content="2026-12-20a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1277,7 +1277,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-18f';
+const APP_VERSION='2026-12-20a';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
@@ -1291,12 +1291,22 @@ function addRecommended(){
   if(!spots.find(x=>x.id===sel)){sel=(spots.find(x=>!x.rec)||spots[0]).id;store.set('sel',sel)}
   store.set('spots',spots);store.set('recSeen',seen);store.set('recAdded2',true);
   if(n)setTimeout(()=>toast(n===1?`${spots[spots.length-1].name} added to My spots`:`${n} recommended dive and fishing spots added to My spots`),800)}
+// Personal spots pushed from the code: added once to My own spots on each phone (never re-added if deleted)
+const MINE=[
+ {key:'wesley-hangklip',name:"Wesley's spot – Hangklip",lat:-34.38125,lon:18.82659,face:'W',bottom:'rock'}
+];
+function addMine(){const seen=store.get('mineSeen',[]);let added=null;
+  MINE.forEach(p=>{if(seen.includes(p.key))return;seen.push(p.key);
+    if(spots.some(x=>x.name===p.name||(Math.abs(x.lat-p.lat)<.0005&&Math.abs(x.lon-p.lon)<.0005)))return;
+    spots.push({id:'m_'+p.key,name:p.name,lat:p.lat,lon:p.lon,face:p.face,bottom:p.bottom,base:8});added=p.name});
+  store.set('spots',spots);store.set('mineSeen',seen);
+  if(added)setTimeout(()=>toast(`${added} added to My spots`),1600)}
 function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
 setInterval(liveBadge,30e3);window.DC={get data(){return data},SPECIES};
 setInterval(()=>{if(document.visibilityState==='visible')load(true)},10*60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&data&&Date.now()-data.at>2*60e3)load(true)});
 window.addEventListener('online',()=>load(true));
-setTab(curTab,true);addRecommended();checkUpdate();setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTab(curTab,true);addRecommended();addMine();checkUpdate();setInterval(checkUpdate,30*60e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 render();load(true);
 }
 </script>
