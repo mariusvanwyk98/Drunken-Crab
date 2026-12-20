@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-20c">
+<meta name="app-version" content="2026-12-20d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -306,7 +306,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-20c</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-20d</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -743,11 +743,12 @@ const REGION_P={
  other:{}
 };
 function spotFit(sp,s){
-  const r=regionOf(s),b=s.bottom||'mix';const rp=(REGION_P[r]||{})[sp.id]??0;
+  const r=regionOf(s),b=s.bottom||'mix';const ex=s.extra&&s.extra[sp.id]!=null;const rp=ex?s.extra[sp.id]:(REGION_P[r]||{})[sp.id]??0;
   if(sp.id!=='cr'&&rp<.2)return{f:0,hide:true};
   let f=((HAB[sp.id]||{})[b]??1);if(sp.id!=='cr'&&f*rp<.2)return{f:0,hide:true};if(sp.id!=='cr')f*=rp;const notes=[];
   if(sp.id==='yt'&&r==='west')notes.push('less common up the West Coast than around False Bay');
   const hb=(HAB[sp.id]||{})[b]??1;if(hb<=.2)notes.push(`rarely on a ${BOTTOM_NAME[b]}`);else if(hb<1)notes.push(`less likely on a ${BOTTOM_NAME[b]}`);
+  if(ex&&rp>=1)notes.push('a known spot for this fish');
   if(sp.id!=='cr'&&rp<1&&sp.id!=='yt')notes.push(`less common around here (${REGION_NAME[r]})`);
   if(sp.id==='cr'&&r==='east')return{f:0,none:'West Coast rock lobster are not found east of Cape Agulhas'};
   if(r==='other')return{f:0,none:'Species info only covers South African waters'};
@@ -1354,7 +1355,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-20c';
+const APP_VERSION='2026-12-20d';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
@@ -1370,12 +1371,13 @@ function addRecommended(){
   if(n)setTimeout(()=>toast(n===1?`${spots[spots.length-1].name} added to My spots`:`${n} recommended dive and fishing spots added to My spots`),800)}
 // Personal spots pushed from the code: added once to My own spots on each phone (never re-added if deleted)
 const MINE=[
- {key:'wesley-hangklip',name:"Wesley's spot – Hangklip",lat:-34.38125,lon:18.82659,face:'W',bottom:'rock'}
+ {key:'wesley-hangklip',name:"Wesley's spot – Hangklip",lat:-34.38125,lon:18.82659,face:'W',bottom:'rock'},
+ {key:'die-vlei',name:'Die Vlei (Zandvlei mouth, Muizenberg)',lat:-34.1072,lon:18.4768,face:'S',bottom:'sand',extra:{gr:1}}
 ];
 function addMine(){const seen=store.get('mineSeen',[]);let added=null;
   MINE.forEach(p=>{if(seen.includes(p.key))return;seen.push(p.key);
     if(spots.some(x=>x.name===p.name||(Math.abs(x.lat-p.lat)<.0005&&Math.abs(x.lon-p.lon)<.0005)))return;
-    spots.push({id:'m_'+p.key,name:p.name,lat:p.lat,lon:p.lon,face:p.face,bottom:p.bottom,base:8});added=p.name});
+    spots.push({id:'m_'+p.key,name:p.name,lat:p.lat,lon:p.lon,face:p.face,bottom:p.bottom,base:8,...(p.extra?{extra:p.extra}:{})});added=added?added+' and '+p.name:p.name});
   store.set('spots',spots);store.set('mineSeen',seen);
   if(added)setTimeout(()=>toast(`${added} added to My spots`),1600)}
 function liveBadge(){if(!data)return;const m=Math.round((Date.now()-data.at)/6e4);const fresh=m<=20;$('liveDot').style.background=fresh?'var(--go)':'var(--gold)';$('liveTxt').textContent=fresh?`Live · updated ${m<1?'just now':m+' min ago'}`:`Offline · last update ${m<120?m+' min':Math.round(m/60)+' h'} ago`}
