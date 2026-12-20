@@ -34,6 +34,7 @@ button{cursor:pointer}
 .hero .in{max-width:560px;margin:0 auto}
 .top{display:flex;gap:8px;align-items:center}
 .top select{flex:1;background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:14px;padding:11px 12px;font-size:16px}
+.ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex:none}.bm-ic .ic{width:1.4em;height:1.4em}.bm-ic{display:inline-flex;align-items:center;justify-content:center;gap:6px}.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;vertical-align:.08em;margin-right:.15em}
 .ib{background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:14px;min-width:46px;height:46px;font-size:20px}
 .hero h1{font-size:44px;line-height:1.05;margin:22px 0 4px;font-weight:700;letter-spacing:-.5px}
 .seg{display:flex;background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:16px;width:max-content}
@@ -48,12 +49,12 @@ button{cursor:pointer}
   <div class="top">
     <select id="spotSel" aria-label="Spot"></select>
     <button class="ib" id="addBtn" aria-label="Add spot">+</button>
-    <button class="ib" id="editBtn" aria-label="Spot settings">⚙</button>
-    <button class="ib" id="deskBtn" aria-label="Switch to desktop view" title="Desktop / phone view">🖥</button>
+    <button class="ib" id="editBtn" aria-label="Spot settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h3"/><path d="M11 12h9"/><circle cx="9" cy="12" r="2"/><path d="M4 18h11"/><path d="M19 18h1"/><circle cx="17" cy="18" r="2"/></svg></button>
+    <button class="ib" id="deskBtn" aria-label="Switch to desktop view" title="Desktop / phone view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6"/><path d="M12 16v4"/></svg></button>
   </div>
   <h1 id="spotName">Drunken Crab</h1>
   <a id="spotMeta" class="small" style="color:var(--mute);text-decoration:underline;text-underline-offset:3px">Loading…</a>
-  <div><a id="dirBtn" class="btn" style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;text-decoration:none;min-height:44px;padding:10px 16px">📍 Directions in Maps</a></div>
+  <div><a id="dirBtn" class="btn" style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;text-decoration:none;min-height:44px;padding:10px 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg> Directions in Maps</a></div>
   <div class="small" id="live" style="margin-top:8px;display:inline-flex;gap:6px;align-items:center;background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:99px;padding:4px 12px"><span id="liveDot" style="width:8px;height:8px;border-radius:50%;background:var(--mute)"></span><span id="liveTxt">Loading</span></div>
   <button class="ib" id="starBtn" aria-label="Save spot" style="height:34px;min-width:40px;font-size:17px;margin-left:6px;vertical-align:middle">☆</button>
   <button class="ib" id="shareBtn" aria-label="Share summary" style="height:34px;min-width:40px;font-size:17px;margin-left:6px;vertical-align:middle">↗</button>
@@ -111,10 +112,10 @@ button{cursor:pointer}
   <h2 class="ch2">Best spot for this day</h2>
   <div class="small mute" style="margin-top:2px">Pick what you want to do. The app compares all your spots for the day you choose above.</div>
   <div id="bsMode" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px">
-    <button class="btn ghost" data-bm="cray" style="padding:8px 4px;min-height:44px;font-size:13px">🦞 Crays</button>
-    <button class="btn ghost" data-bm="dive" style="padding:8px 4px;min-height:44px;font-size:13px">🤿 Spear</button>
-    <button class="btn ghost" data-bm="fish" style="padding:8px 4px;min-height:44px;font-size:13px">🎣 Rod</button>
-    <button class="btn ghost" data-bm="boat" style="padding:8px 4px;min-height:44px;font-size:13px">🚤 Boat</button>
+    <button class="btn ghost" data-bm="cray" style="padding:8px 4px;min-height:44px;font-size:13px"><span class="bm-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.9 0-2.8 2-2.8 4.6 0 2.2.8 4.3 2.8 5.4 2-1.1 2.8-3.2 2.8-5.4 0-2.6-.9-4.6-2.8-4.6z"/><path d="M10.5 18.6 9.5 21h5l-1-2.4"/><path d="M10.8 7.8C9.6 5 7.4 3.4 5 3"/><path d="M13.2 7.8C14.4 5 16.6 3.4 19 3"/><path d="M9.3 11 6.5 9.6V7.2"/><path d="M14.7 11l2.8-1.4V7.2"/><path d="M9.3 14H7"/><path d="M14.7 14H17"/></svg>Crays</span></button>
+    <button class="btn ghost" data-bm="dive" style="padding:8px 4px;min-height:44px;font-size:13px"><span class="bm-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5A2.5 2.5 0 0 1 6 7h10a2.5 2.5 0 0 1 2.5 2.5v3A3.5 3.5 0 0 1 15 16h-1.5L11 14l-2.5 2H7a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M21 4v9.5a4.5 4.5 0 0 1-4.5 4.5"/></svg>Spear</span></button>
+    <button class="btn ghost" data-bm="fish" style="padding:8px 4px;min-height:44px;font-size:13px"><span class="bm-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 18.5 3.5"/><path d="M18.5 3.5V15"/><path d="M18.5 15a2 2 0 1 1-2 2"/><circle cx="7.5" cy="16.5" r="1.8"/></svg>Rod</span></button>
+    <button class="btn ghost" data-bm="boat" style="padding:8px 4px;min-height:44px;font-size:13px"><span class="bm-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h18l-2.5 4.5h-13z"/><path d="M7 14v-3.5h6.5L16 14"/><path d="M10 10.5V6"/><path d="M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/></svg>Boat</span></button>
   </div>
   <div id="bsOut" style="margin-top:6px"></div>
 </section>
@@ -390,7 +391,7 @@ body.desk #goBtn{max-width:640px!important}
     <div id="pmap"></div>
   </div>
   <div class="coords" id="coords">Tap the map to put the pin on your spot (you can also drag the pin)</div>
-  <button class="btn ghost" id="geoBtn" style="width:100%;margin-top:10px">📍 I'm at the spot: use my location</button>
+  <button class="btn ghost" id="geoBtn" style="width:100%;margin-top:10px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg> I'm at the spot: use my location</button>
   <label>Name<input id="fName" placeholder="e.g. Grotto"></label>
   <label>Which way is the open sea?</label>
   <div class="hint" style="margin-top:0">Stand on the shore and look at the water: which direction are you facing?</div>
@@ -529,7 +530,7 @@ function compute(pack,s){
       cur:k!=null&&mo.hourly.ocean_current_velocity?.[k]!=null?mo.hourly.ocean_current_velocity[k]/3.6:null,curDir:k!=null?mo.hourly.ocean_current_direction?.[k]??null:null,
       pres:wb.hourly.surface_pressure[b],rain:wb.hourly.precipitation?.[b]??0});
   });
-  if(!H.length||H.every(h=>h.wave==null)){return{error:'No sea data at this exact point. Tap ⚙ and move the pin a little further out over the water.'}}
+  if(!H.length||H.every(h=>h.wave==null)){return{error:'No sea data at this exact point. Tap the settings button (top right) and move the pin a little further out over the water.'}}
   ['wave','wdir','per','swH','swP','swD','wwH','sst','sl','wind','gust','windDir','pres','cur','curDir'].forEach(k=>{if(H.every(h=>h[k]==null))return;let last=null;H.forEach(h=>{if(h[k]==null)h[k]=last;else last=h[k]});let nx=null;for(let i=H.length-1;i>=0;i--){if(H[i][k]==null)H[i][k]=nx;else nx=H[i][k]}});
   {const off=Math.round((s.tideOff||0)/60);if(off){const sl=H.map(h=>h.sl);H.forEach((h,i)=>{const j=i-off;h.sl=j>=0&&j<sl.length?sl[j]:null});}}
   const expo=d=>d==null?.6:Math.max(.15,(1+Math.cos(angDiff(d,face)*Math.PI/180))/2);
@@ -647,7 +648,7 @@ const tcol=sc=>sc>=65?'#3ccf8e':sc>=40?'#e3b93f':sc>0?'#a2473b':'#22313d';
 const hm=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
 const dayLabel=d=>{const t=wall(d+'T00:00');const x=new Date(t);return DOW[x.getUTCDay()]+' '+x.getUTCDate()+' '+MON[x.getUTCMonth()]};
 /* sea state rating for shore diving/fishing */
-const SEA_R=[['Pearler','#3ddc97','🟢','glassy and calm, a pearler of a day'],['Good','#7bd88f','🟢','manageable, good conditions'],['Bumpy','#f2c14e','🟡','choppy or a bit of swell, doable with care'],['Rough','#f08a4b','🟠','rough: big surge and white water, experienced only'],['Big and dangerous','#ef5350','🔴','big seas, stay out of the water']];
+const SEA_R=[['Pearler','#3ddc97','●','glassy and calm, a pearler of a day'],['Good','#7bd88f','●','manageable, good conditions'],['Bumpy','#f2c14e','●','choppy or a bit of swell, doable with care'],['Rough','#f08a4b','●','rough: big surge and white water, experienced only'],['Big and dangerous','#ef5350','●','big seas, stay out of the water']];
 function seaRate(h){const off=h.swH??h.wave??0,w=h.wind??0,on=h.on??0;
   if(h.he>2.2||off>4.5)return 4;
   if(h.he>1.4||h.surge>1.8||(w>30&&on>.3))return 3;
@@ -795,7 +796,7 @@ function render(){
   $('spotName').textContent=s.name;$('spotMeta').href=mapsUrl(s);$('dirBtn').href=mapsUrl(s,true);
   $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face}`;
   $('mySpotsCount').textContent=`${spots.length} saved`;
-  const row=x=>`<div style="display:flex;gap:6px;align-items:stretch"><button class="res-btn" data-sid="${esc(x.id)}" style="flex:1;${x.id===sel?'border-color:var(--gold)':''}"><b>${x.fav?'★ ':''}${esc(x.name)}</b>${x.id===sel?' <span class="small" style="color:var(--gold)">· showing</span>':''}<br><span class="small mute">${x.rec?`Recommended by ${esc(x.src||'')}`:`${(+x.lat).toFixed(4)}, ${(+x.lon).toFixed(4)} · sea to the ${x.face}`}</span>${x.mpa?`<br><span class="small" style="color:var(--bad)">${esc(x.mpa)}</span>`:''}</button><a href="${mapsUrl(x,true)}" aria-label="Directions to ${esc(x.name)}" style="margin-top:6px;display:flex;align-items:center;justify-content:center;min-width:48px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-decoration:none;font-size:20px">📍</a></div>`;
+  const row=x=>`<div style="display:flex;gap:6px;align-items:stretch"><button class="res-btn" data-sid="${esc(x.id)}" style="flex:1;${x.id===sel?'border-color:var(--gold)':''}"><b>${x.fav?'★ ':''}${esc(x.name)}</b>${x.id===sel?' <span class="small" style="color:var(--gold)">· showing</span>':''}<br><span class="small mute">${x.rec?`Recommended by ${esc(x.src||'')}`:`${(+x.lat).toFixed(4)}, ${(+x.lon).toFixed(4)} · sea to the ${x.face}`}</span>${x.mpa?`<br><span class="small" style="color:var(--bad)">${esc(x.mpa)}</span>`:''}</button><a href="${mapsUrl(x,true)}" aria-label="Directions to ${esc(x.name)}" style="margin-top:6px;display:flex;align-items:center;justify-content:center;min-width:48px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-decoration:none;font-size:20px;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></a></div>`;
   const grp=(t,arr)=>arr.length?`<h3 style="margin:14px 0 2px;font-size:14px;color:var(--gold)">${t}</h3>`+arr.map(row).join(''):'';
   $('mySpotsList').innerHTML=grp('My own spots',spots.filter(x=>!x.rec))+grp('Recommended dive spots',spots.filter(x=>x.rec==='dive'))+grp('Recommended fishing spots',spots.filter(x=>x.rec==='fish'));
   $('spotSel').innerHTML=[...spots].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)).map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${x.fav?'★ ':''}${esc(x.name)}</option>`).join('');
@@ -812,9 +813,9 @@ function render(){
    const xs=dh.filter(h=>h.hr>=6&&h.hr<20);
    if(xs.length){const avg=Math.round(xs.reduce((a,h)=>a+seaRate(h),0)/xs.length),r=SEA_R[avg],mx=xs.reduce((a,h)=>h.he>a.he?h:a,xs[0]);
     $('seaHead').textContent='Sea and swell, '+dayLabel(dayKey);
-    $('seaDay').innerHTML=`<b style="color:${r[1]}">${r[2]} ${r[0]}</b> <span class="small mute">· up to ${mx.he.toFixed(1)} m at your spot · swell ${swellTxt(mx)}</span>`;
+    $('seaDay').innerHTML=`<b style="color:${r[1]}"><span class="dot" style="background:${r[1]}"></span>${r[0]}</b> <span class="small mute">· up to ${mx.he.toFixed(1)} m at your spot · swell ${swellTxt(mx)}</span>`;
     $('seaParts').innerHTML=parts.map(([n,a,b])=>{const ph=dh.filter(h=>h.hr>=a&&h.hr<b);if(!ph.length)return'';const w=ph.reduce((x,h)=>seaRate(h)>seaRate(x)?h:x,ph[0]);const rr=SEA_R[seaRate(w)];
-      return `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><div><b>${n}</b> <span class="small mute">${pad(a)}:00–${pad(b)}:00</span><div class="small mute">${w.he.toFixed(1)} m at the spot · swell ${(w.swH??w.wave??0).toFixed(1)} m / ${Math.round(w.swP??w.per??0)} s · wind ${Math.round(w.wind)} km/h ${w.on>.3?'onshore':w.on<-.3?'offshore':'cross-shore'}</div></div><div style="color:${rr[1]};font-weight:700;white-space:nowrap">${rr[2]} ${rr[0]}</div></div>`}).join('')}}
+      return `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><div><b>${n}</b> <span class="small mute">${pad(a)}:00–${pad(b)}:00</span><div class="small mute">${w.he.toFixed(1)} m at the spot · swell ${(w.swH??w.wave??0).toFixed(1)} m / ${Math.round(w.swP??w.per??0)} s · wind ${Math.round(w.wind)} km/h ${w.on>.3?'onshore':w.on<-.3?'offshore':'cross-shore'}</div></div><div style="color:${rr[1]};font-weight:700;white-space:nowrap"><span class="dot" style="background:${rr[1]}"></span>${rr[0]}</div></div>`}).join('')}}
   // wind and moon for the chosen day
   {const dh=data.H.filter(h=>h.day===dayKey);const sp0=spot();const face=DIRDEG[sp0.face]??90;
    const WS=k=>k<10?['light','var(--go)']:k<20?['moderate','var(--go)']:k<30?['fresh, choppy','var(--gold)']:k<40?['strong','var(--bad)']:['very strong, stay off the water','var(--bad)'];
@@ -902,7 +903,7 @@ function render(){
   if(kind==='boat'&&h.gust>30)w.push(`gusts to ${Math.round(h.gust)} km/h: check the forecast again before you launch`);
   if(kind==='boat')w.push('Always: life jackets, a radio and a skipper with a valid licence');
   if(s.mpa)w.unshift(s.mpa);
-  $('warnLine').textContent=w.length?'⚠ '+w.join(' · '):'';
+  $('warnLine').innerHTML=w.length?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5"/><path d="M12 17.2v.1"/></svg> '+esc(w.join(' · ')):'';
   const swDesc=h.he<.6?'calm':h.he<1?'small':h.he<1.5?'moderate surge':'strong surge';
   const st=[
     ['Waves at your spot',`${h.he.toFixed(1)}<small> m</small>`,`${swDesc} · out at sea ${(h.swH??h.wave).toFixed(1)} m from the ${compass(h.swD??h.wdir)}`],
@@ -930,7 +931,7 @@ function render(){
    const i=data.H.indexOf(nh);const tideN=nh.sl==null?'–':(data.H[i+1]&&data.H[i+1].sl>nh.sl?'Rising':'Falling');
    const cells=[[`${nh.he.toFixed(1)} m`,'Waves at your spot'],[`${Math.round(wnd)}<small style="font-size:13px"> (${Math.round(gst)})</small>`,`Wind km/h from the ${compass(wd??0)}, ${onN>.3?'onto shore':onN<-.3?'off shore':'along shore'}`],[`${nh.vis.toFixed(1)} m`,'See underwater (est.)'],[curN!=null?`${curN.toFixed(1)} m/s`:'–','Current'],[(cm.sea_surface_temperature??nh.sst)!=null?`${(cm.sea_surface_temperature??nh.sst).toFixed(1)}°`:'–','Water °C'],[tideN,'Tide']];
    cells.splice(1,0,[`${(nh.swH??nh.wave??0).toFixed(1)}<small style="font-size:13px"> m · ${Math.round(nh.swP??nh.per??0)} s</small>`,`Swell out at sea, from the ${compass(nh.swD??nh.wdir)}`]);
-   {const r=SEA_R[seaRate(nh)];$('nowSea').innerHTML=`<span style="color:${r[1]};font-weight:700">${r[2]} ${r[0]}</span> <span class="mute">· ${r[3]}</span>`}
+   {const r=SEA_R[seaRate(nh)];$('nowSea').innerHTML=`<span style="color:${r[1]};font-weight:700"><span class="dot" style="background:${r[1]}"></span>${r[0]}</span> <span class="mute">· ${r[3]}</span>`}
    $('nowGrid').innerHTML=cells.map(c=>`<div><div class="v">${c[0]}</div><div class="l">${esc(c[1])}</div></div>`).join('');
    $('nowAge').textContent=cw.time?`model time ${cw.time.slice(11)}`:'';}
   // recommended times: best non-overlapping windows over the week
@@ -1016,8 +1017,8 @@ function render(){
   const ks=km(data.grid.sea,{lat:+s.lat,lon:+s.lon}),kw=km(data.grid.wx,{lat:+s.lat,lon:+s.lon});
   $('spotMeta').textContent=`${(+s.lat).toFixed(4)}, ${(+s.lon).toFixed(4)} · open sea to the ${s.face} · ${BOTTOM_NAME[s.bottom||'mix']}`;
   const twins=spots.filter(o=>o.id!==s.id).filter(o=>{const c=store.get('cache2.'+o.id,null);const g=c&&(c.mo&&c.mo.latitude!=null?c.mo:c.mw);const mg=data.grid.sea;return g&&mg&&Math.abs(g.latitude-mg.lat)<1e-4&&Math.abs(g.longitude-mg.lon)<1e-4}).map(o=>o.name);
-  if(s.rec&&s.url){const a=document.getElementById('recSrc')||Object.assign(document.createElement('p'),{id:'recSrc',className:'foot'});a.innerHTML=`${s.rec==='dive'?'Dive':'Fishing'} spot recommended by ${esc(s.src)}: <a href="${esc(s.url)}" style="color:var(--ink)">source</a>. Position ${/approx|Fishing/.test(s.src)||s.rec==='fish'?'approximate: move the pin to your exact spot under ⚙':'from the SeaKeys dive-site register'}.`;$('gridNote').before(a)}else{const a=document.getElementById('recSrc');if(a)a.remove()}
-  $('gridNote').textContent=(twins.length?`Note: ${twins.join(', ')} ${twins.length>1?'use':'uses'} the same sea forecast point as this spot, so waves, tide and current are the same. Differences come from which way each spot faces and what lives there. `:'')+`All numbers are for this spot. Sea data (waves, tide, current, water temperature) comes from the nearest sea forecast point${ks!=null?`, ${ks.toFixed(1)} km from your pin`:''}; wind and rain from ${kw!=null?`${kw.toFixed(1)} km away`:'your pin'}.${s.tideOff?` Tide times corrected by ${s.tideOff>0?'+':''}${s.tideOff} min to match the official tide table.`:' Tide times are not corrected yet: add today\'s official high tide in ⚙ → More settings.'}`;
+  if(s.rec&&s.url){const a=document.getElementById('recSrc')||Object.assign(document.createElement('p'),{id:'recSrc',className:'foot'});a.innerHTML=`${s.rec==='dive'?'Dive':'Fishing'} spot recommended by ${esc(s.src)}: <a href="${esc(s.url)}" style="color:var(--ink)">source</a>. Position ${/approx|Fishing/.test(s.src)||s.rec==='fish'?'approximate: move the pin to your exact spot under the settings button (top right)':'from the SeaKeys dive-site register'}.`;$('gridNote').before(a)}else{const a=document.getElementById('recSrc');if(a)a.remove()}
+  $('gridNote').textContent=(twins.length?`Note: ${twins.join(', ')} ${twins.length>1?'use':'uses'} the same sea forecast point as this spot, so waves, tide and current are the same. Differences come from which way each spot faces and what lives there. `:'')+`All numbers are for this spot. Sea data (waves, tide, current, water temperature) comes from the nearest sea forecast point${ks!=null?`, ${ks.toFixed(1)} km from your pin`:''}; wind and rain from ${kw!=null?`${kw.toFixed(1)} km away`:'your pin'}.${s.tideOff?` Tide times corrected by ${s.tideOff>0?'+':''}${s.tideOff} min to match the official tide table.`:' Tide times are not corrected yet: add today\'s official high tide in the settings button (top right) → More settings.'}`;
   $('foot').textContent=`Live data: refreshed every time you open the app, every 10 minutes while it is open, and whenever you come back to it. Forecast models themselves update several times a day (wind hourly to 3-hourly, waves about twice a day), so the app always shows the newest run. Last fetched ${ago(data.at)}. Waves: average of ${data.waveModels.length} forecast models (${nm(data.waveModels)}). Wind: average of ${data.windModels.length} models (${nm(data.windModels)}). Rain, pressure, water temperature, current and tide: Open-Meteo. All data via Open-Meteo. Visibility and fish chances are estimates worked out from this data. Tides are rough near the coast, so use official tide tables. Always look at the water yourself and never dive alone.`;
 }
 let charts=[];
@@ -1136,14 +1137,14 @@ async function runFinder(){
           for(let k=0;k+2<=hs.length;k++){const a=hs[k],c=hs[k+1];if(t.tab!=='fish'&&!(a.light&&c.light))continue;if(t.tab==='cray'&&!(a.crayOpen&&c.crayOpen))continue;
             const ra=t.f(a),rc=t.f(c);const v=(ra.s+rc.s)/2*fit.f;if(v>0)cands.push({v,t,sp0,d,h:a,w:[...fit.notes,...ra.w],conf:D.conf[d]})}})})});
     cands.sort((a,b)=>b.v-a.v);
-    const ORDER=['fish','dive','boat','cray'],HEAD={fish:'🎣 Rod fishing from shore',dive:'🤿 Spearfishing',boat:'🚤 From a boat',cray:'🦞 Crayfish diving'};
+    const ORDER=['fish','dive','boat','cray'],HEAD={fish:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21 18.5 3.5"/><path d="M18.5 3.5V15"/><path d="M18.5 15a2 2 0 1 1-2 2"/><circle cx="7.5" cy="16.5" r="1.8"/></svg> Rod fishing from shore',dive:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5A2.5 2.5 0 0 1 6 7h10a2.5 2.5 0 0 1 2.5 2.5v3A3.5 3.5 0 0 1 15 16h-1.5L11 14l-2.5 2H7a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M21 4v9.5a4.5 4.5 0 0 1-4.5 4.5"/></svg> Spearfishing',boat:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h18l-2.5 4.5h-13z"/><path d="M7 14v-3.5h6.5L16 14"/><path d="M10 10.5V6"/><path d="M3 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/></svg> From a boat',cray:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.9 0-2.8 2-2.8 4.6 0 2.2.8 4.3 2.8 5.4 2-1.1 2.8-3.2 2.8-5.4 0-2.6-.9-4.6-2.8-4.6z"/><path d="M10.5 18.6 9.5 21h5l-1-2.4"/><path d="M10.8 7.8C9.6 5 7.4 3.4 5 3"/><path d="M13.2 7.8C14.4 5 16.6 3.4 19 3"/><path d="M9.3 11 6.5 9.6V7.2"/><path d="M14.7 11l2.8-1.4V7.2"/><path d="M9.3 14H7"/><path d="M14.7 14H17"/></svg> Crayfish diving'};
     const methods=ORDER.filter(m=>targets.some(t=>t.tab===m));
     const card=(c,i)=>{const n=clamp(Math.round(c.v*5),1,5);const bait=BAIT[c.t.id]?BAIT[c.t.id](c.h):'';
       return `<div class="sp" style="border-top:${i?'1px solid var(--line)':'0'}"><b>${i+1}. ${esc(c.sp0.name)}</b><span class="st">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span>
       <div class="w" style="color:var(--ink)">${esc(dayLabel(c.d))}, ${hm(c.h.t)}–${hm(c.h.t+2*3600e3)} · ${esc(c.t.name)}${c.conf?` · how sure: ${c.conf.lvl}`:''}</div>
       <div class="w">${esc(c.w.slice(0,3).join(' · '))}</div>
       ${bait?`<details class="w" style="grid-column:1/-1"><summary style="color:var(--gold);cursor:pointer">Bait and how to rig it</summary><div style="color:var(--ink);margin-top:4px">${esc(bait)}</div></details>`:''}
-      <div class="w" style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost" data-open="${esc(c.sp0.id)}" data-d="${c.d}" data-m="${c.t.tab}" style="flex:1;min-height:40px;padding:8px">Open this day</button><a class="btn ghost" href="${mapsUrl(c.sp0,true)}" style="flex:1;min-height:40px;padding:8px;text-align:center;text-decoration:none">📍 Directions</a></div></div>`};
+      <div class="w" style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost" data-open="${esc(c.sp0.id)}" data-d="${c.d}" data-m="${c.t.tab}" style="flex:1;min-height:40px;padding:8px">Open this day</button><a class="btn ghost" href="${mapsUrl(c.sp0,true)}" style="flex:1;min-height:40px;padding:8px;text-align:center;text-decoration:none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg> Directions</a></div></div>`};
     const closedNow=targets.some(t=>t.closed&&t.closed(today.slice(5)));
     let html='';
     for(const m of methods){const pick=[];
@@ -1186,7 +1187,7 @@ async function renderBest(){
   const line=x=>{const h=x.b.mid;const r=SEA_R[seaRate(h)];return `${r[0].toLowerCase()} sea, ${h.he.toFixed(1)} m waves · wind ${Math.round(h.wind)} km/h ${h.on>.3?'onshore':h.on<-.3?'offshore':'cross-shore'}`+(kind==='dive'||kind==='cray'?` · see ~${h.vis.toFixed(1)} m`:'')+(kind==='fish'&&h.fishWho?` · best bet ${h.fishWho}`:'')};
   const head=top.b.avg<40?`<p class="small" style="margin:8px 0 4px">No spot looks good for ${NAME[kind]} on ${esc(dayLabel(day))}. The least bad is below.</p>`:`<p class="small" style="margin:8px 0 4px">Best for ${NAME[kind]} on ${esc(dayLabel(day))}:</p>`;
   $('bsOut').innerHTML=head+res.slice(0,6).map((x,i)=>{const v=vw(x.b.avg);
-    return `<div style="display:flex;gap:8px;align-items:stretch;padding:10px 0;border-top:${i?'1px solid var(--line)':'0'}"><button data-bsopen="${esc(x.sp0.id)}" style="all:unset;cursor:pointer;flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:${i?15:17}px">${i===0&&x.b.avg>=40?'🏆 ':(i+1)+'. '}${esc(x.sp0.name)}</b><span style="color:${v[1]};font-weight:700;white-space:nowrap">${v[0]} ${x.b.avg}</span></div><div class="small" style="color:var(--ink)">Best ${hm(x.b.s.t)}–${hm(x.b.e.t+3600e3)}${x.conf?` · how sure: ${x.conf.lvl}`:''}</div><div class="small mute">${line(x)}</div></button><a href="${mapsUrl(x.sp0,true)}" aria-label="Directions" style="display:flex;align-items:center;justify-content:center;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-decoration:none;font-size:18px">📍</a></div>`}).join('')
+    return `<div style="display:flex;gap:8px;align-items:stretch;padding:10px 0;border-top:${i?'1px solid var(--line)':'0'}"><button data-bsopen="${esc(x.sp0.id)}" style="all:unset;cursor:pointer;flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:${i?15:17}px">${(i+1)+'. '}${esc(x.sp0.name)}</b><span style="color:${v[1]};font-weight:700;white-space:nowrap">${v[0]} ${x.b.avg}</span></div><div class="small" style="color:var(--ink)">Best ${hm(x.b.s.t)}–${hm(x.b.e.t+3600e3)}${x.conf?` · how sure: ${x.conf.lvl}`:''}</div><div class="small mute">${line(x)}</div></button><a href="${mapsUrl(x.sp0,true)}" aria-label="Directions" style="display:flex;align-items:center;justify-content:center;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-decoration:none;font-size:20px;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></a></div>`}).join('')
     +(skip.length?`<p class="small mute" style="margin-top:6px">Left out: ${esc(skip.join(', '))}.</p>`:'')+`<p class="small mute" style="margin-top:6px">Tap a spot to open its full forecast. Uses each spot's best-match forecast; always look at the water yourself.</p>`}
 $('bsMode').addEventListener('click',e=>{const b=e.target.closest('[data-bm]');if(!b)return;bsMode=b.dataset.bm;store.set('bsMode',bsMode);renderBest()});
 $('bsOut').addEventListener('click',e=>{const b=e.target.closest('[data-bsopen]');if(!b)return;const want=dayKey,m=bsMode||mode;sel=b.dataset.bsopen;store.set('sel',sel);mode=m;store.set('mode',mode);data=null;dayKey=want;
@@ -1202,7 +1203,7 @@ function setTab(t,noScroll){curTab=t;store.set('tab',t);
   setTimeout(()=>{if(t==='spots'&&map){map.invalidateSize()}if(t==='hours'&&typeof drawAll==='function')drawAll()},60)}
 document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setTab(b.dataset.go)});
 /* ---------- desktop view toggle ---------- */
-function setDesk(on,save){document.body.classList.toggle('desk',on);const b=$('deskBtn');b.textContent=on?'📱':'🖥';b.setAttribute('aria-label',on?'Switch to phone view':'Switch to desktop view');if(save)store.set('desk',on);
+function setDesk(on,save){document.body.classList.toggle('desk',on);const b=$('deskBtn');b.innerHTML=on?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 17.5h2"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6"/><path d="M12 16v4"/></svg>';b.setAttribute('aria-label',on?'Switch to phone view':'Switch to desktop view');if(save)store.set('desk',on);
   setTimeout(()=>{if(map)map.invalidateSize();if(typeof drawAll==='function'&&curTab==='hours')drawAll()},80)}
 $('deskBtn').onclick=()=>{setDesk(!document.body.classList.contains('desk'),true);toast(document.body.classList.contains('desk')?'Desktop view':'Phone view')};
 setDesk(store.get('desk',null)??(innerWidth>=1024),false);
@@ -1308,7 +1309,7 @@ function drawPins(){
   POPULAR.forEach((p,i)=>{if(spots.some(x=>x.name===p.name))return;
     const c=L.circleMarker([p.lat,p.lon],{radius:7,color:p.mpa&&/No-take zone/.test(p.mpa)?'#e5604f':'#e3b93f',weight:3,fillColor:'#0b1620',fillOpacity:.9}).addTo(pins);
     c.bindTooltip(p.name,{direction:'top',offset:[0,-8],className:'plabel'});
-    c.bindPopup(`<b style="font-size:15px">${esc(p.name)}</b><div class="small" style="color:var(--mute);margin:4px 0 8px">Popular dive spot · ${p.bottom==='rock'?'rocky reef':'rock and sand'}${p.mpa?`<br><span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</div><button class="btn" data-addpop="${i}" style="width:100%">Add to my spots</button><a href="${mapsUrl(p,true)}" style="display:block;text-align:center;margin-top:8px;color:var(--ink)">📍 Directions in Maps</a>`,{className:'newpop'});
+    c.bindPopup(`<b style="font-size:15px">${esc(p.name)}</b><div class="small" style="color:var(--mute);margin:4px 0 8px">Popular dive spot · ${p.bottom==='rock'?'rocky reef':'rock and sand'}${p.mpa?`<br><span style="color:var(--bad)">${esc(p.mpa)}</span>`:''}</div><button class="btn" data-addpop="${i}" style="width:100%">Add to my spots</button><a href="${mapsUrl(p,true)}" style="display:block;text-align:center;margin-top:8px;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg> Directions in Maps</a>`,{className:'newpop'});
     c.on('click',ev=>L.DomEvent.stopPropagation(ev));
   });
   spots.forEach(x=>{
@@ -1360,7 +1361,7 @@ function quickSave(name,lat,lon,extra){
   spots=spots.filter(x=>!/\(sample\)$/.test(x.name));spots.push(sp);sel=id;store.set('spots',spots);store.set('sel',sel);
   data=null;dayKey=null;render();load(true);
   const ok=(store.get('spots',[])||[]).some(x=>x.id===id);
-  toast(ok?`${name} saved ✓ Tap ⚙ to set which way the sea is and the bottom type.`:`Could not save ${name}: your browser is blocking storage. Open the app in Chrome (not private/incognito mode).`)}
+  toast(ok?`${name} saved ✓ Tap the settings button (top right) to set which way the sea is and the bottom type.`:`Could not save ${name}: your browser is blocking storage. Open the app in Chrome (not private/incognito mode).`)}
 function reloadSpots(){const sp=store.get('spots',null);if(sp&&sp.length){spots=sp;sel=store.get('sel',spots[0].id);if(!spots.find(x=>x.id===sel))sel=spots[0].id;data=null;dayKey=null;render();load()}}
 // Popular dive spots (approximate positions: drag/edit to your exact entry point)
 const POPULAR=[
