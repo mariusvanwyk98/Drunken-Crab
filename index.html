@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-20b">
+<meta name="app-version" content="2026-12-20c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -107,6 +107,17 @@ button{cursor:pointer}
 .day .sw{font-size:11px;font-weight:600;margin-top:2px}
 </style>
 <nav data-tab="today fish hours" class="days" id="days" aria-label="Days"></nav>
+<section data-tab="today" class="card" id="bsCard">
+  <h2 class="ch2">Best spot for this day</h2>
+  <div class="small mute" style="margin-top:2px">Pick what you want to do. The app compares all your spots for the day you choose above.</div>
+  <div id="bsMode" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px">
+    <button class="btn ghost" data-bm="cray" style="padding:8px 4px;min-height:44px;font-size:13px">🦞 Crays</button>
+    <button class="btn ghost" data-bm="dive" style="padding:8px 4px;min-height:44px;font-size:13px">🤿 Spear</button>
+    <button class="btn ghost" data-bm="fish" style="padding:8px 4px;min-height:44px;font-size:13px">🎣 Rod</button>
+    <button class="btn ghost" data-bm="boat" style="padding:8px 4px;min-height:44px;font-size:13px">🚤 Boat</button>
+  </div>
+  <div id="bsOut" style="margin-top:6px"></div>
+</section>
 <style>
 .sp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line)}
 .sp:first-of-type{border-top:0}
@@ -295,7 +306,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-20b</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-20c</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -1094,6 +1105,41 @@ async function runFinder(){
 $('fqBtn').onclick=runFinder;$('fq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runFinder()}});
 $('fqOut').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;sel=b.dataset.open;store.set('sel',sel);mode=b.dataset.m;store.set('mode',mode);data=null;dayKey=b.dataset.d;const want=b.dataset.d;
   render();load(true).then(()=>{if(data&&data.days.includes(want)){dayKey=want;render()}});setTab('today')});
+/* ---------- best spot for the chosen day ---------- */
+let bsMode=store.get('bsMode',null),bsBusy=false;
+function bestIn(D,day,kind){const hs=D.H.filter(h=>h.day===day);const w=kind==='fish'?2:3;let b=null;
+  for(let i=0;i+w<=hs.length;i++){const seg=hs.slice(i,i+w);if((kind==='dive'||kind==='boat'||kind==='cray')&&!seg.every(h=>h.light))continue;if(kind==='cray'&&!seg.every(h=>h.crayOpen))continue;
+    if(seg.some(h=>h[kind]==null))continue;const avg=seg.reduce((a,h)=>a+h[kind],0)/w;if(!b||avg>b.avg)b={avg:Math.round(avg),s:seg[0],e:seg[w-1],mid:seg[Math.floor(w/2)]}}
+  return b}
+async function renderBest(){
+  const kind=bsMode||mode,day=dayKey;if(!day||!$('bsOut'))return;
+  document.querySelectorAll('#bsMode [data-bm]').forEach(b=>{const on=b.dataset.bm===kind;b.style.borderColor=on?'var(--gold)':'';b.style.color=on?'var(--gold)':''});
+  const NAME={cray:'crayfish diving',dive:'spearfishing',fish:'rod fishing',boat:'boating'};
+  if(kind==='cray'&&!crayOpen(day)){$('bsOut').innerHTML=`<p class="small" style="margin-top:8px;color:var(--bad)">Crayfish season is closed on ${esc(dayLabel(day))}. Open days: ${CRAY_DAYS.filter(d=>d>=data.todayKey).slice(0,4).map(dayLabel).join(', ')}.</p>`;return}
+  const key=spots.map(x=>x.id+x.lat+x.lon).join('|');
+  if(!fqCache||Date.now()-fqCache.at>30*60e3||fqCache.key!==key){
+    if(bsBusy)return;bsBusy=true;$('bsOut').innerHTML='<p class="small mute" style="margin-top:8px">Checking all your spots…</p>';
+    try{fqCache={at:Date.now(),n:spots.length,key,packs:await multiFetch(spots)}}catch(e){bsBusy=false;$('bsOut').innerHTML='<p class="small mute" style="margin-top:8px">Could not load the forecast for all spots. Check your signal and tap Refresh.</p>';return}
+    bsBusy=false;if(!fqCache.D)fqCache.D={}}
+  fqCache.D=fqCache.D||{};const res=[],skip=[];
+  spots.forEach((sp0,i)=>{
+    if(kind==='cray'&&regionOf(sp0)==='east'){skip.push(`${sp0.name} (no crays past Agulhas)`);return}
+    if(kind!=='boat'&&sp0.mpa&&/No-take/i.test(sp0.mpa)){skip.push(`${sp0.name} (no-take zone)`);return}
+    let D=fqCache.D[sp0.id];if(!D){const pk=fqCache.packs[i];if(!pk||!pk.mw||!pk.mw.hourly)return;try{D=compute(pk,sp0)}catch(e){return}fqCache.D[sp0.id]=D}
+    if(!D||D.error||!D.days.includes(day))return;const b=bestIn(D,day,kind);if(b)res.push({sp0,b,conf:D.conf&&D.conf[day]})});
+  res.sort((a,c)=>c.b.avg-a.b.avg);
+  if(!res.length){$('bsOut').innerHTML=`<p class="small mute" style="margin-top:8px">No forecast for ${esc(dayLabel(day))} at your spots yet.</p>`;return}
+  const vw=sc=>kind==='fish'?(sc>=60?['GOOD','var(--go)']:sc>=40?['FAIR','var(--gold)']:['POOR','var(--bad)']):(sc>=65?['GO','var(--go)']:sc>=40?['BORDERLINE','var(--gold)']:['NO-GO','var(--bad)']);
+  const top=res[0],tv=vw(top.b.avg);
+  const line=x=>{const h=x.b.mid;const r=SEA_R[seaRate(h)];return `${r[0].toLowerCase()} sea, ${h.he.toFixed(1)} m waves · wind ${Math.round(h.wind)} km/h ${h.on>.3?'onshore':h.on<-.3?'offshore':'cross-shore'}`+(kind==='dive'||kind==='cray'?` · see ~${h.vis.toFixed(1)} m`:'')+(kind==='fish'&&h.fishWho?` · best bet ${h.fishWho}`:'')};
+  const head=top.b.avg<40?`<p class="small" style="margin:8px 0 4px">No spot looks good for ${NAME[kind]} on ${esc(dayLabel(day))}. The least bad is below.</p>`:`<p class="small" style="margin:8px 0 4px">Best for ${NAME[kind]} on ${esc(dayLabel(day))}:</p>`;
+  $('bsOut').innerHTML=head+res.slice(0,6).map((x,i)=>{const v=vw(x.b.avg);
+    return `<div style="display:flex;gap:8px;align-items:stretch;padding:10px 0;border-top:${i?'1px solid var(--line)':'0'}"><button data-bsopen="${esc(x.sp0.id)}" style="all:unset;cursor:pointer;flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:${i?15:17}px">${i===0&&x.b.avg>=40?'🏆 ':(i+1)+'. '}${esc(x.sp0.name)}</b><span style="color:${v[1]};font-weight:700;white-space:nowrap">${v[0]} ${x.b.avg}</span></div><div class="small" style="color:var(--ink)">Best ${hm(x.b.s.t)}–${hm(x.b.e.t+3600e3)}${x.conf?` · how sure: ${x.conf.lvl}`:''}</div><div class="small mute">${line(x)}</div></button><a href="${mapsUrl(x.sp0,true)}" aria-label="Directions" style="display:flex;align-items:center;justify-content:center;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-decoration:none;font-size:18px">📍</a></div>`}).join('')
+    +(skip.length?`<p class="small mute" style="margin-top:6px">Left out: ${esc(skip.join(', '))}.</p>`:'')+`<p class="small mute" style="margin-top:6px">Tap a spot to open its full forecast. Uses each spot's best-match forecast; always look at the water yourself.</p>`}
+$('bsMode').addEventListener('click',e=>{const b=e.target.closest('[data-bm]');if(!b)return;bsMode=b.dataset.bm;store.set('bsMode',bsMode);renderBest()});
+$('bsOut').addEventListener('click',e=>{const b=e.target.closest('[data-bsopen]');if(!b)return;const want=dayKey,m=bsMode||mode;sel=b.dataset.bsopen;store.set('sel',sel);mode=m;store.set('mode',mode);data=null;dayKey=want;
+  render();load(true).then(()=>{if(data&&data.days.includes(want)){dayKey=want;render()}});window.scrollTo({top:0,behavior:'smooth'})});
+{const r0=render;render=function(){r0.apply(this,arguments);try{if(data&&!data.error)renderBest()}catch(e){}}}
 /* ---------- tabs ---------- */
 let curTab=store.get('tab','today');
 function setTab(t,noScroll){curTab=t;store.set('tab',t);
@@ -1308,7 +1354,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-20b';
+const APP_VERSION='2026-12-20c';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
