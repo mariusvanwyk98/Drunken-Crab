@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-20d">
+<meta name="app-version" content="2026-12-20e">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -179,6 +179,16 @@ button{cursor:pointer}
   <div id="visWeek" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end"></div>
   <p class="small mute" style="margin-top:10px" id="visNote"></p>
 </section>
+<section data-tab="today" class="card" id="wmCard">
+  <h2 class="ch2" id="windHead">Wind</h2>
+  <div id="windDay" style="font-size:17px;margin:6px 0 8px"></div>
+  <div id="windParts"></div>
+  <p class="small mute" style="margin-top:8px">The arrow shows where the wind blows to. "From the SE" means it comes from the south-east. Offshore (from the land) flattens the sea and cleans the water; onshore (from the sea) makes it choppy and dirty.</p>
+  <h2 class="ch2" style="margin-top:18px" id="moonHead">Moon</h2>
+  <div id="moonBox" style="display:flex;gap:14px;align-items:center;margin-top:8px"></div>
+  <div id="moonWhat" class="small" style="margin-top:10px"></div>
+  <div id="moonWeek" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center"></div>
+</section>
 <section data-tab="today" class="card"><div class="grid" id="stats"></div></section>
 
 
@@ -306,7 +316,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-20d</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-20e</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -597,10 +607,26 @@ function compute(pack,s){
     const agree=Math.max(ws,wi)<.3?'the forecast models agree':Math.max(ws,wi)<.6?'the forecast models differ a bit':'the forecast models disagree';
     conf[d]={lvl,why:(nm<2&&nmw<2?'only one forecast model available':agree)+(di>=4?', and it is several days away':'')}});
   const grid=(r)=>r&&r.latitude!=null?{lat:r.latitude,lon:r.longitude}:null;
-  return{grid:{sea:grid(mo)||grid(mw),wx:grid(wb)},H,days,highs,lows,now,cal,conf,at:pack.at,todayKey,waveModels:[...waveModels],windModels:[...windModels]};
+  return{off,grid:{sea:grid(mo)||grid(mw),wx:grid(wb)},H,days,highs,lows,now,cal,conf,at:pack.at,todayKey,waveModels:[...waveModels],windModels:[...windModels]};
 }
 function moonAge(t){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14);return(((t-ref)/864e5)%syn+syn)%syn}
 function moonF(t){const a=moonAge(t);const d=Math.min(a,Math.abs(a-14.77),29.53-a);return d<=2?1.08:d<=4?1:.93}
+const MRAD=Math.PI/180;
+function moonAlt(t,lat,lon){const d=t/864e5-0.5+2440588-2451545,e=MRAD*23.4397;
+  const L=MRAD*(218.316+13.176396*d),M=MRAD*(134.963+13.064993*d),F=MRAD*(93.272+13.229350*d),l=L+MRAD*6.289*Math.sin(M),b=MRAD*5.128*Math.sin(F);
+  const ra=Math.atan2(Math.sin(l)*Math.cos(e)-Math.tan(b)*Math.sin(e),Math.cos(l)),dec=Math.asin(Math.sin(b)*Math.cos(e)+Math.cos(b)*Math.sin(e)*Math.sin(l));
+  const H=MRAD*(280.16+360.9856235*d)-MRAD*-lon-ra,phi=MRAD*lat;let h=Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+  const hh=Math.max(h,0);return h+0.0002967/Math.tan(hh+0.00312536/(hh+0.08901179))}
+function moonTimes(t0,lat,lon){const hc=0.133*MRAD;let h0=moonAlt(t0,lat,lon)-hc,rise=null,set=null;
+  for(let i=1;i<=24;i+=2){const h1=moonAlt(t0+i*36e5,lat,lon)-hc,h2=moonAlt(t0+(i+1)*36e5,lat,lon)-hc;const a=(h0+h2)/2-h1,b=(h2-h0)/2,xe=-b/(2*a),ye=(a*xe+b)*xe+h1,dd=b*b-4*a*h1;let roots=0,x1=0,x2=0;
+    if(dd>=0){const dx=Math.sqrt(dd)/(Math.abs(a)*2);x1=xe-dx;x2=xe+dx;if(Math.abs(x1)<=1)roots++;if(Math.abs(x2)<=1)roots++;if(x1<-1)x1=x2}
+    if(roots===1){if(h0<0)rise=i+x1;else set=i+x1}else if(roots===2){rise=i+(ye<0?x2:x1);set=i+(ye<0?x1:x2)}
+    if(rise!=null&&set!=null)break;h0=h2}
+  return{rise:rise!=null?t0+rise*36e5:null,set:set!=null?t0+set*36e5:null}}
+const moonLit=t=>Math.round(50*(1-Math.cos(2*Math.PI*moonAge(t)/29.530588853)));
+function moonIcon(t,sz){const a=moonAge(t)/29.530588853,lit=moonLit(t)/100,r=sz/2,w=Math.abs(1-2*lit)*r,right=a<.5;
+  const outer=`M${r},0 A${r},${r} 0 0,${right?1:0} ${r},${sz}`,inner=`A${w},${r} 0 0,${(lit>.5)===right?1:0} ${r},0`;
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${r}" cy="${r}" r="${r-.5}" fill="#1c2b37" stroke="#3a4b58"/>${lit>.01?`<path d="${outer} ${inner}" fill="#f3e7b5"/>`:''}</svg>`}
 function moonName(t){const a=moonAge(t);return a<1.85?'New moon':a<7.4?'Waxing crescent':a<9.2?'First quarter':a<14?'Waxing gibbous':a<15.8?'Full moon':a<21.2?'Waning gibbous':a<23?'Last quarter':a<27.7?'Waning crescent':'New moon'}
 function calib(H,sid){
   const L=store.get('logs.'+(sid||sel),[]);let sw=0,sl=0,n=0;const nowT=Date.now();
@@ -789,6 +815,31 @@ function render(){
     $('seaDay').innerHTML=`<b style="color:${r[1]}">${r[2]} ${r[0]}</b> <span class="small mute">· up to ${mx.he.toFixed(1)} m at your spot · swell ${swellTxt(mx)}</span>`;
     $('seaParts').innerHTML=parts.map(([n,a,b])=>{const ph=dh.filter(h=>h.hr>=a&&h.hr<b);if(!ph.length)return'';const w=ph.reduce((x,h)=>seaRate(h)>seaRate(x)?h:x,ph[0]);const rr=SEA_R[seaRate(w)];
       return `<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><div><b>${n}</b> <span class="small mute">${pad(a)}:00–${pad(b)}:00</span><div class="small mute">${w.he.toFixed(1)} m at the spot · swell ${(w.swH??w.wave??0).toFixed(1)} m / ${Math.round(w.swP??w.per??0)} s · wind ${Math.round(w.wind)} km/h ${w.on>.3?'onshore':w.on<-.3?'offshore':'cross-shore'}</div></div><div style="color:${rr[1]};font-weight:700;white-space:nowrap">${rr[2]} ${rr[0]}</div></div>`}).join('')}}
+  // wind and moon for the chosen day
+  {const dh=data.H.filter(h=>h.day===dayKey);const sp0=spot();const face=DIRDEG[sp0.face]??90;
+   const WS=k=>k<10?['light','var(--go)']:k<20?['moderate','var(--go)']:k<30?['fresh, choppy','var(--gold)']:k<40?['strong','var(--bad)']:['very strong, stay off the water','var(--bad)'];
+   const WNAME=d=>{const c=compass(d);return /^(SE|SSE|ESE)$/.test(c)?' · south-easter':/^(NW|NNW|WNW)$/.test(c)?' · north-wester':''};
+   const arrow=(d,col)=>`<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex:none"><g transform="rotate(${(d+180)%360} 15 15)"><path d="M15 3 L21 15 L16.5 13.5 L16.5 27 L13.5 27 L13.5 13.5 L9 15 Z" fill="${col}"/></g></svg>`;
+   const agg=a=>{let x=0,y=0;a.forEach(h=>{x+=h.wind*Math.sin((h.windDir??0)*MRAD);y+=h.wind*Math.cos((h.windDir??0)*MRAD)});const dir=(Math.atan2(x,y)/MRAD+360)%360;
+     return{dir,wind:a.reduce((s,h)=>s+h.wind,0)/a.length,gust:Math.max(...a.map(h=>h.gust)),on:Math.cos(angDiff(dir,face)*MRAD)}};
+   const xs=dh.filter(h=>h.hr>=6&&h.hr<20);
+   if(xs.length){const all=agg(xs),mx=xs.reduce((a,h)=>h.wind>a.wind?h:a,xs[0]),r=WS(mx.wind);
+     $('windHead').textContent='Wind, '+dayLabel(dayKey);
+     $('windDay').innerHTML=`<b style="color:${r[1]}">Mostly from the ${compass(all.dir)}${WNAME(all.dir)}</b> <span class="small mute">· up to ${Math.round(mx.wind)} km/h around ${hm(mx.t)}, bursts to ${Math.round(all.gust)} km/h</span>`;
+     $('windParts').innerHTML=[['Early morning',5,9],['Morning',9,12],['Afternoon',12,16],['Late afternoon',16,20]].map(([n,a,b2])=>{const ph=dh.filter(h=>h.hr>=a&&h.hr<b2);if(!ph.length)return'';const w=agg(ph),rr=WS(w.wind);
+       return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)">${arrow(w.dir,rr[1])}<div style="flex:1"><b>${n}</b> <span class="small mute">${pad(a)}:00–${pad(b2)}:00</span><div class="small mute">from the ${compass(w.dir)}, ${w.on>.3?'onshore':w.on<-.3?'offshore':'cross-shore'} · ${rr[0]}</div></div><div style="text-align:right;white-space:nowrap"><b style="color:${rr[1]}">${Math.round(w.wind)} km/h</b><div class="small mute">bursts ${Math.round(w.gust)}</div></div></div>`}).join('')}
+   const off=data.off||0,t0=wall(dayKey+'T00:00'),noon=t0+12*36e5-off;
+   const mt=moonTimes(t0-off,+sp0.lat,+sp0.lon),age=moonAge(noon),nm=moonName(noon),lit=moonLit(noon);
+   const toFull=Math.round(((14.77-age)%29.53+29.53)%29.53),toNew=Math.round(29.53-age)%30;
+   $('moonHead').textContent='Moon, '+dayLabel(dayKey);
+   $('moonBox').innerHTML=`${moonIcon(noon,58)}<div><b style="font-size:17px">${nm}</b> <span class="small mute">· ${lit}% lit</span><div class="small" style="margin-top:3px">Moonrise ${mt.rise?hm(mt.rise+off):'none this day'} · moonset ${mt.set?hm(mt.set+off):'none this day'}</div><div class="small mute">${toFull===0?'Full moon today':toNew===0||toNew===30?'New moon today':toFull<toNew?`Full moon in ${toFull} day${toFull>1?'s':''}`:`New moon in ${toNew} day${toNew>1?'s':''}`}</div></div>`;
+   const spring=moonF(noon)>1,neap=moonF(noon)<1;
+   const pts=[spring?['Spring tides: the biggest rise and fall of the month, with strong water movement and stronger currents.','gold']:neap?['Neap tides: small rise and fall, gentle currents. Easier diving, less water movement for fishing.','go']:['Medium tides, between spring and neap.','mute'],
+     spring?['Rod fishing: moving water stirs up food, and many anglers rate the days around new and full moon as the best.','go']:null,
+     spring?['Crays: the lowest low tides of the month expose more gullies, but expect stronger surge and current.','gold']:null,
+     lit>=70?['Bright night: night fishing is easier to see, and garrick and kob often feed after dark around full moon.','go']:lit<=15?['Dark night: little moonlight. Bring a good torch for night fishing.','mute']:null].filter(Boolean);
+   $('moonWhat').innerHTML='<b>What it means:</b>'+pts.map(([t,c])=>`<div style="padding:3px 0"><span style="color:var(--${c==='mute'?'mute':c})">●</span> ${t}</div>`).join('');
+   $('moonWeek').innerHTML=data.days.map(d=>{const tt=wall(d+'T12:00')-off,x=new Date(wall(d+'T00:00'));return `<div style="${d===dayKey?'outline:1px solid var(--gold);border-radius:10px;':''}padding:4px 0">${moonIcon(tt,26)}<div class="small mute">${d===data.todayKey?'Today':DOW[x.getUTCDay()]}</div><div class="small">${moonLit(tt)}%</div></div>`}).join('')}
   // visibility for the chosen day + week outlook
   {const VR=v=>v<2?['Murky','var(--bad)']:v<4?['Fair','var(--gold)']:v<7?['Good','var(--go)']:['Clean','var(--go)'];
    const avgV=a=>a.reduce((x,h)=>x+h.vis,0)/a.length;
@@ -877,7 +928,7 @@ function render(){
    const onN=Math.cos(angDiff(wd??0,DIRDEG[s.face]??90)*Math.PI/180);
    const curN=cm.ocean_current_velocity!=null?cm.ocean_current_velocity/3.6:nh.cur;
    const i=data.H.indexOf(nh);const tideN=nh.sl==null?'–':(data.H[i+1]&&data.H[i+1].sl>nh.sl?'Rising':'Falling');
-   const cells=[[`${nh.he.toFixed(1)} m`,'Waves at your spot'],[`${Math.round(wnd)}<small style="font-size:13px"> (${Math.round(gst)})</small>`,`Wind km/h, ${onN>.3?'onto shore':onN<-.3?'off shore':'along shore'}`],[`${nh.vis.toFixed(1)} m`,'See underwater (est.)'],[curN!=null?`${curN.toFixed(1)} m/s`:'–','Current'],[(cm.sea_surface_temperature??nh.sst)!=null?`${(cm.sea_surface_temperature??nh.sst).toFixed(1)}°`:'–','Water °C'],[tideN,'Tide']];
+   const cells=[[`${nh.he.toFixed(1)} m`,'Waves at your spot'],[`${Math.round(wnd)}<small style="font-size:13px"> (${Math.round(gst)})</small>`,`Wind km/h from the ${compass(wd??0)}, ${onN>.3?'onto shore':onN<-.3?'off shore':'along shore'}`],[`${nh.vis.toFixed(1)} m`,'See underwater (est.)'],[curN!=null?`${curN.toFixed(1)} m/s`:'–','Current'],[(cm.sea_surface_temperature??nh.sst)!=null?`${(cm.sea_surface_temperature??nh.sst).toFixed(1)}°`:'–','Water °C'],[tideN,'Tide']];
    cells.splice(1,0,[`${(nh.swH??nh.wave??0).toFixed(1)}<small style="font-size:13px"> m · ${Math.round(nh.swP??nh.per??0)} s</small>`,`Swell out at sea, from the ${compass(nh.swD??nh.wdir)}`]);
    {const r=SEA_R[seaRate(nh)];$('nowSea').innerHTML=`<span style="color:${r[1]};font-weight:700">${r[2]} ${r[0]}</span> <span class="mute">· ${r[3]}</span>`}
    $('nowGrid').innerHTML=cells.map(c=>`<div><div class="v">${c[0]}</div><div class="l">${esc(c[1])}</div></div>`).join('');
@@ -1355,7 +1406,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-20d';
+const APP_VERSION='2026-12-20e';
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
