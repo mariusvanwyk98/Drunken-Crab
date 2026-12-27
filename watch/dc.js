@@ -152,6 +152,12 @@ async function realWeather() {
 /* ---------- build what the watch shows ---------- */
 const K = c => Math.round(c) + 273;
 function dayIcon(spear, rod, allDangerous) { if (allDangerous) return 211; const b = Math.max(spear, rod); return b >= 65 ? 800 : b >= 40 ? 802 : 500; }
+function homeFilter(res) {
+  const home = readJ('home.json', []);
+  if (!home.length) return res;
+  const pick = res.filter(x => home.some(h => x.s.name.toLowerCase().includes(String(h).toLowerCase())));
+  return pick.length ? pick : res;
+}
 function weekRows(res) {
   const days = res[0] ? res[0].days.map(d => d.day) : [];
   return days.map(day => {
@@ -220,7 +226,7 @@ async function run(mode) {
   if (!spots.length) { log('No spots. Add one: crab addspot "Grotto" <lat> <lon> <sea-facing W/SW/...> <rock|mix|sand>'); return; }
   const res = await analyse(DC, spots);
   if (!res.length) { log('No forecast data could be loaded.'); return; }
-  const rows = weekRows(res);
+  const rows = weekRows(homeFilter(res));
   const today = res[0].r.todayKey;
   if (mode === 'test') {
     console.log('\nWEEK ON THE WATCH (spear / rod, out of 10)');
@@ -261,8 +267,19 @@ async function main() {
     console.log(`Imported ${sp.length} spots:`); sp.forEach(x => console.log(' - ' + x.name));
     console.log('Updating your watch...'); return run('run');
   }
+  if (cmd === 'home') {
+    const sp = readJ('spots.json', []);
+    if (!a.length) { const h = readJ('home.json', []); console.log(h.length ? 'Week view uses: ' + h.join(', ') : 'Week view uses the best of ALL spots. Set it with: crab home Grotto   (or several: crab home Grotto "Die Vlei")'); return; }
+    if (a[0] === 'all') { writeJ('home.json', []); console.log('Week view now uses the best of all spots.'); return run('run'); }
+    const names = a.map(x => (/^\d+$/.test(x) && sp[+x - 1]) ? sp[+x - 1].name : x);
+    const found = names.filter(n => sp.some(s => s.name.toLowerCase().includes(n.toLowerCase())));
+    const missing = names.filter(n => !found.includes(n));
+    if (missing.length) console.log('Not found: ' + missing.join(', ') + '  (type crab spots to see the names)');
+    if (!found.length) return;
+    writeJ('home.json', found); console.log('Week view now uses: ' + found.join(', ')); return run('run');
+  }
   if (cmd === 'delspot') { const sp = readJ('spots.json', []); const n = +a[0]; if (!(n >= 1 && n <= sp.length)) { console.log('Use: crab delspot <number from crab spots>'); return; } const [x] = sp.splice(n - 1, 1); writeJ('spots.json', sp); console.log('Removed ' + x.name); return; }
   if (cmd === 'log') { try { console.log(fs.readFileSync(F('log.txt'), 'utf8').split('\n').slice(-20).join('\n')); } catch (e) { console.log('No log yet.'); } return; }
-  console.log('crab run | test | alert | import | spots | addspot | delspot | log');
+  console.log('crab run | test | alert | import | home | spots | addspot | delspot | log');
 }
 main().catch(e => { log('Error: ' + e.message); process.exitCode = 1; });
