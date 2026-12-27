@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-20e">
+<meta name="app-version" content="2026-12-27a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -230,6 +230,7 @@ button{cursor:pointer}
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ch2">My spots</h2><span class="small mute" id="mySpotsCount"></span></div>
   <div id="mySpotsList"></div>
   <div class="small mute" style="margin-top:8px">Add a spot: tap the map below, or use <b style="color:var(--ink)">Browse popular dive spots</b>.</div>
+  <button class="res-btn" id="watchSpotsBtn" style="margin-top:10px;width:100%;text-align:center"><b>Send my spots to my watch</b><br><span class="small mute">Copies your spots. Then open Termux and type: crab import</span></button>
 </section>
 
 <style>
@@ -317,7 +318,7 @@ button{cursor:pointer}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-20e</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-27a</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -1407,7 +1408,14 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-20e';
+const APP_VERSION='2026-12-27a';
+/* ---------- watch: copy spots for the Termux watch script ---------- */
+try{const wb=document.getElementById('watchSpotsBtn');if(wb)wb.onclick=async()=>{
+  const out=spots.map(x=>({name:x.name,lat:+x.lat,lon:+x.lon,face:x.face||'W',bottom:x.bottom||'mix',base:x.base||8,...(x.extra?{extra:x.extra}:{}),...(x.tideOff?{tideOff:x.tideOff}:{})}));
+  const txt='DCSPOTS:'+JSON.stringify(out);
+  try{await navigator.clipboard.writeText(txt);toast(`${out.length} spots copied. Open Termux and type: crab import`)}
+  catch(e){prompt('Copy this, then open Termux and type: crab import',txt)}}}catch(e){}
+
 async function checkUpdate(){try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/name="app-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VERSION){const b=$('alertBanner');b.style.display='block';b.innerHTML='A new version of Drunken Crab is ready. <u>Tap here to update</u>';b.onclick=()=>location.reload()}}catch(e){}}
 function addRecommended(){
