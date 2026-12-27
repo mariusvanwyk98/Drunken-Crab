@@ -187,33 +187,43 @@ const windTxt = (DC, h) => `${DC.compass(h.windDir || 0)} ${Math.round(h.wind ||
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dayName = d => { const x = new Date(d + 'T12:00:00Z'); return DOW[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MON[x.getUTCMonth()]; };
 function alerts(DC, res, day) {
+  const kt = h => Math.round((h.wind || 0) / 1.852);
+  const wTxt = h => `Wind ${DC.compass(h.windDir || 0)} ${kt(h)} kt${h.on < -0.3 ? ' (offshore)' : h.on > 0.3 ? ' (onshore)' : ''}`;
+  const win = b => (b ? `${hm(b.s.t)}–${hm(b.e.t + 3600e3)}` : '');
   const list = res.map(x => ({ x, d: x.days.find(z => z.day === day) })).filter(o => o.d);
   if (!list.length) return [];
-  const bs = list.reduce((a, b) => (b.d.spear > a.d.spear ? b : a)), br = list.reduce((a, b) => (b.d.rod > a.d.rod ? b : a));
-  const win = b => (b ? `${hm(b.s.t)}–${hm(b.e.t + 3600e3)}` : '');
-  const L1 = [];
-  L1.push(`Spear: ${short(bs.x.s.name)} ${s10(bs.d.spear)}/10${bs.d.bd ? ' · ' + win(bs.d.bd) : ''}`);
-  L1.push(`Rod: ${short(br.x.s.name)} ${s10(br.d.rod)}/10${br.d.bf ? ' · ' + win(br.d.bf) : ''}${br.d.bf && br.d.bf.mid.fishWho ? ' · ' + br.d.bf.mid.fishWho : ''}`);
-  const m = bs.d.mid;
-  if (m) L1.push(`Wind ${windTxt(DC, m)} · Sea ${m.sst != null ? Math.round(m.sst) + '°C' : '–'}`);
-  if (bs.d.lows.length) L1.push(`Low tide ${bs.d.lows.join(', ')}`);
-  const out = [{ id: 'dc-sum', title: 'Drunken Crab · ' + dayName(day), text: L1.join('\n') }];
-  const top = [...list].sort((p, q) => Math.max(q.d.spear, q.d.rod) - Math.max(p.d.spear, p.d.rod)).slice(0, 3);
-  top.forEach((o, i) => {
+  const bySpear = [...list].sort((p, q) => q.d.spear - p.d.spear), byRod = [...list].sort((p, q) => q.d.rod - p.d.rod);
+  const bs = bySpear[0], br = byRod[0];
+  const windUp = (o, after) => { const hs = o.x.r.H.filter(z => z.day === day && z.light); const up = hs.find(z => z.t > after && kt(z) >= 15 && z.on > -0.3); return up ? `Wind up after ${hm(up.t)}` : null; };
+  // 1. summary
+  const m = (bs.d.bd && bs.d.bd.mid) || bs.d.mid;
+  const sum = [`TODAY'S BEST`, `Spear: ${short(bs.x.s.name)} ${s10(bs.d.spear)}/10`, `Rod: ${short(br.x.s.name)} ${s10(br.d.rod)}/10`];
+  if (bs.d.bd) sum.push(`Best window ${win(bs.d.bd)}`);
+  if (bs.d.lows.length) sum.push(`Low tide ${bs.d.lows[0]}`);
+  if (m) sum.push(`${DC.compass(m.windDir || 0)} ${kt(m)} kt · sea ${m.sst != null ? Math.round(m.sst) + ' °C' : '–'}`);
+  const out = [{ id: 'dc-sum', title: 'Drunken Crab ' + dayName(day).split(' ').slice(1).join(' '), text: sum.join('\n') }];
+  // 2. spear detail: top 2 spear spots
+  bySpear.slice(0, 2).forEach((o, i) => {
     const d = o.d, h = (d.bd && d.bd.mid) || d.mid; if (!h) return;
+    const v = Math.max(1, Math.round(h.vis));
+    const L = [`Swell ${(h.swH ?? h.wave ?? 0).toFixed(1)} m @ ${Math.round(h.swP ?? h.per ?? 0)} s ${DC.compass(h.swD ?? h.wdir ?? 0)}`, wTxt(h), `Vis est. ${Math.max(1, v - 1)}-${v + 1} m`, `Sea ${h.sst != null ? Math.round(h.sst) + ' °C' : '–'}`];
+    if (d.lows.length || d.highs.length) L.push(`Tide low ${d.lows[0] || '–'} · hi ${d.highs[0] || '–'}`);
+    if (d.bd) L.push(`Best ${win(d.bd)}`);
+    const wu = windUp(o, d.bd ? d.bd.e.t : 0); if (wu) L.push(wu);
+    out.push({ id: 'dc-s' + i, title: `${short(o.x.s.name)} · Spear ${s10(d.spear)}/10`, text: L.join('\n') });
+  });
+  // 3. rod detail: top rod spot
+  [br].forEach((o, i) => {
+    const d = o.d, h = (d.bf && d.bf.mid) || d.mid; if (!h) return;
     const L = [];
-    L.push(`Swell ${(h.swH ?? h.wave ?? 0).toFixed(1)} m every ${Math.round(h.swP ?? h.per ?? 0)} s from ${DC.compass(h.swD ?? h.wdir ?? 0)}`);
-    L.push(`Wind ${windTxt(DC, h)}`);
-    L.push(`Vis ~${Math.round(h.vis)} m · Sea ${h.sst != null ? Math.round(h.sst) + '°C' : '–'} · ${DC.SEA_R[d.sea][0]}`);
-    if (d.lows.length || d.highs.length) L.push(`Low ${d.lows.join(', ') || '–'} · High ${d.highs.join(', ') || '–'}`);
-    if (d.bd) L.push(`Best spear ${win(d.bd)}`);
-    if (d.bf) L.push(`Best rod ${win(d.bf)}${d.bf.mid.fishWho ? ' · ' + d.bf.mid.fishWho : ''}`);
-    { const hs = o.x.r.H.filter(z => z.day === d.day && z.light); const after = d.bd ? d.bd.e.t : 0;
-      const up = hs.find(z => z.t > after && (z.wind || 0) >= 25 && z.on > -0.3);
-      if (up) L.push(`Wind up from ${hm(up.t)} (${Math.round(up.wind)} km/h ${DC.compass(up.windDir || 0)})`); }
-    if (i === 0) { try { L.push(`Moon: ${DC.moonName(h.t)} ${DC.moonLit(h.t)}%`); } catch (e) {} }
-    if (d.conf && d.conf !== 'High') L.push(`Forecast confidence: ${d.conf.toLowerCase()}`);
-    out.push({ id: 'dc-' + i, title: `${short(o.x.s.name)} · Spear ${s10(d.spear)} · Rod ${s10(d.rod)}`, text: L.join('\n') });
+    if (h.fishWho) L.push(`${h.fishWho}: ${s10(d.rod) >= 6 ? 'good' : s10(d.rod) >= 4 ? 'fair' : 'slow'}${h.rising ? ' on push' : h.rising === false ? ' on drop' : ''}`);
+    if (d.bf) L.push(`${h.rising ? 'Incoming' : 'Outgoing'} tide ${win(d.bf)}`);
+    L.push(`Water ${h.sst != null ? Math.round(h.sst) + ' °C' : '–'}`);
+    L.push(wTxt(h).replace(/ \((off|on)shore\)/, ''));
+    try { L.push(`Moon: ${DC.moonName(h.t).toLowerCase()} ${DC.moonLit(h.t)}%`); } catch (e) {}
+    if (d.bf) L.push(`Best ${win(d.bf)}`);
+    const other = bySpear.find(x => x !== o && x !== bs) || bySpear[1]; if (other) L.push(`${short(other.x.s.name)}: Spear ${s10(other.d.spear)}/10`);
+    out.push({ id: 'dc-r' + i, title: `${short(o.x.s.name)} · Rod ${s10(d.rod)}/10`, text: L.join('\n') });
   });
   return out;
 }
