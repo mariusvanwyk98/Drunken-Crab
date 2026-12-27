@@ -227,7 +227,7 @@ function alerts(DC, res, day) {
   });
   return out;
 }
-function notify(a) { return termux('termux-notification', ['--id', a.id, '--title', a.title, '--content', a.text, '--group', 'drunkencrab'], 15000) != null; }
+function notify(a) { return termux('termux-notification', ['--id', a.id, '--title', a.title, '--content', a.text], 15000) != null; }
 
 /* ---------- commands ---------- */
 async function run(mode) {
