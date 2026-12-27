@@ -51,7 +51,7 @@ function loadApp(html) {
   let js = html.slice(i + 8, j);
   const anchor = 'let dayKey=null;';
   if (!js.includes(anchor)) throw new Error('App layout changed: anchor not found');
-  js = js.replace(anchor, 'globalThis.__DC={setData:v=>{data=v},get compute(){return compute},get best(){return best},get compass(){return compass},get seaRate(){return seaRate},get SEA_R(){return SEA_R},get MINE(){return MINE},get CRAY_DAYS(){return CRAY_DAYS}};' + anchor);
+  js = js.replace(anchor, 'globalThis.__DC={setData:v=>{data=v},get compute(){return compute},get best(){return best},get compass(){return compass},get seaRate(){return seaRate},get SEA_R(){return SEA_R},get MINE(){return MINE},get CRAY_DAYS(){return CRAY_DAYS},get moonName(){return moonName},get moonLit(){return moonLit}};' + anchor);
   const S = stub();
   const ctx = {
     console: { log() {}, warn() {}, error() {}, info() {} },
@@ -202,6 +202,10 @@ function alerts(DC, res, day) {
     if (d.lows.length || d.highs.length) L.push(`Low ${d.lows.join(', ') || '–'} · High ${d.highs.join(', ') || '–'}`);
     if (d.bd) L.push(`Best spear ${win(d.bd)}`);
     if (d.bf) L.push(`Best rod ${win(d.bf)}${d.bf.mid.fishWho ? ' · ' + d.bf.mid.fishWho : ''}`);
+    { const hs = o.x.r.H.filter(z => z.day === d.day && z.light); const after = d.bd ? d.bd.e.t : 0;
+      const up = hs.find(z => z.t > after && (z.wind || 0) >= 25 && z.on > -0.3);
+      if (up) L.push(`Wind up from ${hm(up.t)} (${Math.round(up.wind)} km/h ${DC.compass(up.windDir || 0)})`); }
+    if (i === 0) { try { L.push(`Moon: ${DC.moonName(h.t)} ${DC.moonLit(h.t)}%`); } catch (e) {} }
     if (d.conf && d.conf !== 'High') L.push(`Forecast confidence: ${d.conf.toLowerCase()}`);
     out.push({ id: 'dc-' + i, title: `${short(o.x.s.name)} · Spear ${s10(d.spear)} · Rod ${s10(d.rod)}`, text: L.join('\n') });
   });
@@ -231,9 +235,9 @@ async function run(mode) {
   const st = readJ('state.json', {});
   const hr = new Date().getHours();
   if (mode === 'alert' || (hr >= 5 && hr < 9 && st.morning !== today)) {
-    alerts(DC, res, today).forEach(notify);
-    st.morning = today; writeJ('state.json', st);
-    log('Morning alert sent');
+    const al = alerts(DC, res, today); const okN = al.filter(notify).length;
+    if (okN) { st.morning = today; writeJ('state.json', st); log(`Morning alert sent (${okN} of ${al.length} notifications)`); }
+    else log('Morning alert FAILED: Android did not accept the notification. Check Termux:API is installed and its notifications are allowed.');
   }
 }
 async function main() {
