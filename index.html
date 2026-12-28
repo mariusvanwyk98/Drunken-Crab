@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-28b">
+<meta name="app-version" content="2026-12-28c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -348,7 +348,7 @@ details.fold .body{padding:0 0 16px}details.fold[open]>summary .s{opacity:0}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-28b</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-28c</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -482,19 +482,22 @@ const spot=()=>spots.find(s=>s.id===sel);
 const logs=()=>store.get('logs.'+sel,[]);
 
 /* ---------- data ---------- */
+let loadBusy=false;
 async function load(force){
   const s=spot();
   const cached=store.get('cache2.'+s.id,null);
-  if(cached&&!force&&Date.now()-cached.at<60e3&&cached.lat===s.lat&&cached.lon===s.lon){build(cached);return}
-  if(cached&&cached.lat===s.lat&&cached.lon===s.lon)build(cached);
+  const same=cached&&cached.lat===s.lat&&cached.lon===s.lon;let shown=false;
+  if(same){try{shown=build(cached)}catch(e){console.error('cached build failed',e);shown=false}}
+  if(same&&shown&&!force&&Date.now()-cached.at<10*60e3)return;
   $('foot').textContent='Fetching forecast from 4 wave models and 5 weather models…';
   const q=`latitude=${s.lat}&longitude=${s.lon}&timezone=auto&past_days=2&forecast_days=7`;
-  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const get=(u,n=0)=>fetch(u).then(r=>{if(r.status===429&&n<2)return new Promise(ok=>setTimeout(ok,1500*(n+1))).then(()=>get(u,n+1));if(!r.ok)throw new Error(r.status);return r.json()});
   const multi=(u,models)=>get(u+'&models='+models).catch(()=>get(u+'&models=best_match'));
   const MW='https://marine-api.open-meteo.com/v1/marine?'+q+'&cell_selection=sea&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height';
   const MO='https://marine-api.open-meteo.com/v1/marine?'+q+'&cell_selection=sea&current=wave_height,wave_period,wave_direction,sea_surface_temperature,ocean_current_velocity,ocean_current_direction,sea_level_height_msl&hourly=sea_surface_temperature,sea_level_height_msl,ocean_current_velocity,ocean_current_direction';
   const WW='https://api.open-meteo.com/v1/forecast?'+q+'&wind_speed_unit=kmh&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m';
   const WB='https://api.open-meteo.com/v1/forecast?'+q+'&hourly=surface_pressure,precipitation&daily=sunrise,sunset&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,cloud_cover&wind_speed_unit=kmh';
+  loadBusy=true;
   try{
     const [mw,mo,ww,wb]=await Promise.all([
       multi(MW,WAVE_MODELS.join(',')),
@@ -503,10 +506,14 @@ async function load(force){
       get(WB)
     ]);
     const pack={v:2,at:Date.now(),lat:s.lat,lon:s.lon,mw,mo,ww,wb};
-    store.set('cache2.'+s.id,pack);build(pack);
-  }catch(e){console.error('load failed',e);
-    if(!cached)showError('Could not reach the forecast service. Check your internet connection and tap Refresh.');
-    else $('foot').textContent='Offline: showing the forecast saved '+ago(cached.at)+'.';
+    loadBusy=false;store.set('cache2.'+s.id,pack);
+    if(spot().id!==s.id)return; // you moved to another spot while this was loading
+    if(!build(pack))showError('The forecast came back empty for this spot. Tap Refresh to try again.');
+  }catch(e){loadBusy=false;console.error('load failed',e);
+    if(spot().id!==s.id)return;
+    const busy=/429/.test(String(e&&e.message));
+    if(!shown)showError(busy?'The forecast service is busy. Wait a minute and tap Refresh.':'Could not reach the forecast service. Check your internet connection and tap Refresh.');
+    else $('foot').textContent=(busy?'Forecast service busy: ':'Offline: ')+'showing the forecast saved '+ago(cached.at)+'.';
   }
 }
 const WAVE_MODELS=['best_match','ecmwf_wam025','meteofrance_wave','ncep_gfswave025'];
@@ -529,8 +536,9 @@ function build(pack){
   if(!pack.mw){return}
   pack0=pack;const r=compute(pack,spot());
   if(r.error){showError(r.error);return}
+  r.days=r.days.filter(d=>r.H.some(h=>h.day===d));if(!r.days.length)return false;
   data=r;if(!dayKey||!data.days.includes(dayKey))dayKey=data.days[0];
-  render();
+  render();return true;
 }
 function compute(pack,s){
   const {mw,mo,ww,wb}=pack;
@@ -914,7 +922,7 @@ function render(){
   $('vBest').innerHTML=bw?`Best ${kind==='dive'?'dive':kind==='cray'?'crayfish dive':kind==='boat'?'boat day':'fishing'} this week: <b>${esc(dayLabel(bw.d))}, ${hm(bw.s.t)}–${hm(bw.e.t+3600e3)}</b> (${bw.avg}/100)`:'';
   // stats at best hour (or now)
   const hs=data.H.filter(h=>h.day===dayKey);
-  const h=b?b.mid:hs[Math.floor(hs.length/2)];
+  const h=b?b.mid:hs[Math.floor(hs.length/2)];if(!h)return;
   const onTxt=h.on>.3?'blowing onto the shore':h.on<-.3?'blowing off the shore':'blowing along the shore';
   const tRes=((s.tideOff||0)-Math.round((s.tideOff||0)/60)*60)*6e4;gTRes=tRes;
   const nextHi=data.highs.map(i=>data.H[i]).filter(x=>x.day===dayKey).map(x=>hm(x.t+tRes));
@@ -1181,7 +1189,7 @@ let fqCache=null;
 async function multiFetch(list){
   const la=list.map(x=>(+x.lat).toFixed(4)).join(','),lo=list.map(x=>(+x.lon).toFixed(4)).join(',');
   const q=`latitude=${la}&longitude=${lo}&timezone=auto&past_days=2&forecast_days=7`;
-  const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const get=(u,n=0)=>fetch(u).then(r=>{if(r.status===429&&n<2)return new Promise(ok=>setTimeout(ok,2500*(n+1))).then(()=>get(u,n+1));if(!r.ok)throw new Error(r.status);return r.json()});
   const arr=x=>Array.isArray(x)?x:[x];
   const [mw,mo,ww,wb]=await Promise.all([
     get(`https://marine-api.open-meteo.com/v1/marine?${q}&cell_selection=sea&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,wind_wave_height`),
@@ -1239,7 +1247,7 @@ async function renderBest(){
   if(kind==='cray'&&!crayOpen(day)){$('bsOut').innerHTML=`<p class="small" style="margin-top:8px;color:var(--bad)">Crayfish season is closed on ${esc(dayLabel(day))}. Open days: ${CRAY_DAYS.filter(d=>d>=data.todayKey).slice(0,4).map(dayLabel).join(', ')}.</p>`;return}
   const key=spots.map(x=>x.id+x.lat+x.lon).join('|');
   if(!fqCache||Date.now()-fqCache.at>30*60e3||fqCache.key!==key){
-    if(bsBusy)return;bsBusy=true;$('bsOut').innerHTML='<p class="small mute" style="margin-top:8px">Checking all your spots…</p>';
+    if(bsBusy)return;if(loadBusy){$('bsOut').innerHTML='<p class="small mute" style="margin-top:8px">Checking all your spots…</p>';return}bsBusy=true;$('bsOut').innerHTML='<p class="small mute" style="margin-top:8px">Checking all your spots…</p>';
     try{fqCache={at:Date.now(),n:spots.length,key,packs:await multiFetch(spots)}}catch(e){bsBusy=false;$('bsOut').innerHTML='<p class="small mute" style="margin-top:8px">Could not load the forecast for all spots. Check your signal and tap Refresh.</p>';return}
     bsBusy=false;if(!fqCache.D)fqCache.D={}}
   fqCache.D=fqCache.D||{};const res=[],skip=[];
@@ -1483,7 +1491,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-28b';
+const APP_VERSION='2026-12-28c';
 /* ---------- watch: copy spots for the Termux watch script ---------- */
 try{const wb=document.getElementById('watchSpotsBtn');if(wb)wb.onclick=async()=>{
   const out=spots.map(x=>({name:x.name,lat:+x.lat,lon:+x.lon,face:x.face||'W',bottom:x.bottom||'mix',base:x.base||8,...(x.extra?{extra:x.extra}:{}),...(x.tideOff?{tideOff:x.tideOff}:{})}));
