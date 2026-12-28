@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-28f">
+<meta name="app-version" content="2026-12-28g">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -354,7 +354,7 @@ details.fold .body{padding:0 0 16px}details.fold[open]>summary .s{opacity:0}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-28f</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-28g</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -1113,8 +1113,8 @@ function seaModel(h,sp0){const face=DIRDEG[sp0.face]??180,g=9.81,toRel=b=>(((b-f
   const Tsw=Math.max(5,Math.min(20,h.swP||h.per||10)),sp=Tsw>=11?8:16;
   set(Hsw,Tsw,swFrom+180,[0,sp,-sp,sp*1.8,-sp*1.6],[1,.92,1.1,.86,1.18],[1,.75,.6,.45,.35]);
   const Tww=Math.max(1.6,Math.min(8,5*Math.sqrt(Hww))),ws=30;
-  set(Hww,Tww,wnFrom+180,[0,ws*.6,-ws*.5,ws,-ws*1.1,ws*.3,-ws*.25],[1,.82,.68,.55,.45,.36,.28],[1,.75,.55,.38,.26,.17,.11]);
-  const rip=.004+(h.wind||0)*.00045;[[.9,0],[.62,40],[.45,-55],[.33,80]].forEach(([T,d],i)=>add(wnFrom+180+d,T,rip*(1-i*.18)));
+  set(Hww,Tww,wnFrom+180,[0,23,-31,47,-52,12,-9].map(x=>x*ws/30),[1,.83,.71,.58,.47,.39,.31],[1,.72,.52,.36,.25,.16,.1]);
+  const rip=.004+(h.wind||0)*.00045;[[.93,0],[.71,37],[.53,-61],[.41,83]].forEach(([T,d],i)=>add(wnFrom+180+d,T,rip*.6*(1-i*.2)));
   // sun or moon position for that hour and season, seen looking out to sea
   let nt=0,sn=[0,.22,.97];const su=h.sun;
   if(su){const fr=(h.t-su.rise)/(su.set-su.rise),dt=new Date(h.t),doy=dt.getUTCMonth()*30.44+dt.getUTCDate(),sea=Math.cos(2*Math.PI*(doy-355)/365);
@@ -1184,7 +1184,7 @@ function setOceanFromHour(h,sp0,isNow){if(!h)return;WAVE.c=seaModel(h,sp0);setWa
   // ocean: 16 real wave trains (swell + wind sea + ripples), deep-water dispersion w=sqrt(gk)
   float H(vec2 p,float px,out vec2 g,out float ww){g=vec2(0.);float h=0.;ww=0.;
     for(int i=0;i<16;i++){vec4 w=W[i];if(w.w<=0.)continue;float k=w.z;float lam=6.2832/k;
-      float f=smoothstep(2.,5.,lam/px);if(f<=0.)continue;float a=w.w*f;float q=1.+min(6.,k*w.w*9.);
+      float f=smoothstep(2.,5.,lam/px);if(f<=0.)continue;float a=w.w*f;float q=1.+min(2.2,k*w.w*7.);
       float x=dot(w.xy,p)*k-sqrt(9.81*k)*T+float(i)*1.913;float e=exp(q*(sin(x)-1.));
       h+=a*e;g+=a*q*e*cos(x)*k*w.xy;if(i>=5&&i<12)ww+=a*e;}
     return h;}
@@ -1194,6 +1194,10 @@ function setOceanFromHour(h,sp0,isNow){if(!h)return;WAVE.c=seaModel(h,sp0);setWa
     else{float t=-ro.y/rd.y;float pa=1.15/R.y;vec2 g;float ww;vec3 p=ro+rd*t;
       for(int i=0;i<3;i++){float h=H(p.xz,t*pa/max(-rd.y,.02)*.35+t*pa,g,ww);t=(h-ro.y)/rd.y;p=ro+rd*t;}
       float px=t*pa;float h=H(p.xz,px,g,ww);vec3 n=normalize(vec3(-g.x,1.,-g.y));
+      // irregular small-scale roughness (breaks up any regular pattern), stronger with wind, faded with distance
+      {float fd=1.-smoothstep(15.,90.,t);vec2 q1=p.xz*.8+Cd*T*.5,q2=p.xz*2.7-Cd*T*.9;const float e=.12;
+       float a0=vn(q1),ax=vn(q1+vec2(e,0.)),az=vn(q1+vec2(0.,e)),b0=vn(q2),bx=vn(q2+vec2(e,0.)),bz=vn(q2+vec2(0.,e));
+       vec2 gn=vec2(ax-a0,az-a0)/e*.6+vec2(bx-b0,bz-b0)/e*.25;n=normalize(n+vec3(-gn.x,0.,-gn.y)*(.04+.10*Rg)*fd);}
       float cs=max(dot(n,-rd),0.);float fr=.02+.98*pow(1.-cs,5.);
       vec3 rf=reflect(rd,n);rf.y=abs(rf.y)+.001;
       // water colour from the visibility estimate: clear = deep blue, murky = green-brown
@@ -1604,7 +1608,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-28f';
+const APP_VERSION='2026-12-28g';
 /* ---------- watch: copy spots for the Termux watch script ---------- */
 try{const wb=document.getElementById('watchSpotsBtn');if(wb)wb.onclick=async()=>{
   const out=spots.map(x=>({name:x.name,lat:+x.lat,lon:+x.lon,face:x.face||'W',bottom:x.bottom||'mix',base:x.base||8,...(x.extra?{extra:x.extra}:{}),...(x.tideOff?{tideOff:x.tideOff}:{})}));
