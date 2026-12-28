@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-28a">
+<meta name="app-version" content="2026-12-28b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -35,15 +35,11 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
 <body>
 
 <style>
-.hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 20% 0%,#1e5470 0%,#0f2b3b 45%,#0c1a25 100%);padding:22px 16px 46px;--wv:#2f7fa8;--ws:1}
+.hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 20% 0%,#1e5470 0%,#0f2b3b 45%,#0c1a25 100%);padding:22px 16px 64px;--wv:#2f7fa8;--ws:1}
 .hero .in{position:relative;z-index:1}
 .hero[data-v="mid"]{--wv:#3f7180;--ws:.75}.hero[data-v="no"]{--wv:#4b5a64;--ws:.5}
-.waves{position:absolute;left:0;right:0;bottom:-1px;height:78px;z-index:0;pointer-events:none}
-.waves svg{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:var(--wv);transition:fill 1.2s}
-.waves .w1{opacity:.16;animation:drift calc(34s*var(--ws)) linear infinite}
-.waves .w2{opacity:.22;animation:drift calc(24s*var(--ws)) linear infinite reverse;height:70%}
-.waves .w3{opacity:1;fill:#0c1a25;height:34%;animation:drift calc(46s*var(--ws)) linear infinite}
-@keyframes drift{to{transform:translateX(-50%)}}
+.waves{position:absolute;left:0;right:0;bottom:-1px;height:104px;z-index:0;pointer-events:none}
+.waves canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hero .in{max-width:560px;margin:0 auto}
 .top{display:flex;gap:8px;align-items:center}
 .top select{flex:1;background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:14px;padding:11px 12px;font-size:16px}
@@ -63,14 +59,17 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
     <select id="spotSel" aria-label="Spot"></select>
     <button class="ib" id="addBtn" aria-label="Add spot">+</button>
     <button class="ib" id="editBtn" aria-label="Spot settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10"/><path d="M18 6h2"/><circle cx="16" cy="6" r="2"/><path d="M4 12h3"/><path d="M11 12h9"/><circle cx="9" cy="12" r="2"/><path d="M4 18h11"/><path d="M19 18h1"/><circle cx="17" cy="18" r="2"/></svg></button>
-    <button class="ib" id="deskBtn" aria-label="Switch to desktop view" title="Desktop / phone view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6"/><path d="M12 16v4"/></svg></button>
+    <div class="hmenu"><button class="ib" id="hdrMore" aria-label="More options" aria-expanded="false">⋯</button>
+      <div class="pop" id="morePop" hidden>
+        <div class="row" data-for="starBtn"><button class="ib" id="starBtn" aria-label="Save spot">☆</button><span>Save as favourite</span></div>
+        <div class="row" data-for="shareBtn"><button class="ib" id="shareBtn" aria-label="Share summary">↗</button><span>Share today's summary</span></div>
+        <div class="row" data-for="deskBtn"><button class="ib" id="deskBtn" aria-label="Switch to desktop view" title="Desktop / phone view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6"/><path d="M12 16v4"/></svg></button><span>Desktop / phone view</span></div>
+      </div></div>
   </div>
   <h1 id="spotName">Drunken Crab</h1>
   <a id="spotMeta" class="small" style="color:var(--mute);text-decoration:underline;text-underline-offset:3px">Loading…</a>
   <div><a id="dirBtn" class="btn" style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;text-decoration:none;min-height:44px;padding:10px 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg> Directions in Maps</a></div>
   <div class="small" id="live" style="margin-top:8px;display:inline-flex;gap:6px;align-items:center;background:rgba(10,22,32,.7);border:1px solid var(--line);border-radius:99px;padding:4px 12px"><span id="liveDot" style="width:8px;height:8px;border-radius:50%;background:var(--mute)"></span><span id="liveTxt">Loading</span></div>
-  <button class="ib" id="starBtn" aria-label="Save spot" style="height:34px;min-width:40px;font-size:17px;margin-left:6px;vertical-align:middle">☆</button>
-  <button class="ib" id="shareBtn" aria-label="Share summary" style="height:34px;min-width:40px;font-size:17px;margin-left:6px;vertical-align:middle">↗</button>
   <div class="small" id="alertBanner" style="display:none;margin-top:10px;background:var(--gold);color:#1a1405;border-radius:14px;padding:10px 14px;font-weight:600"></div>
   <div class="seg" role="tablist">
     <button id="mDive" class="on">Spear</button>
@@ -78,7 +77,7 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
     <button id="mFish">Rod</button>
     <button id="mBoat">Boat</button>
   </div>
-</div><div class="waves"><svg class="w1" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 C150 24 150 78 300 60 S450 24 600 42 S750 78 900 60 S1050 24 1200 42 V100 H0 Z"/></svg><svg class="w2" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 C150 32 150 74 300 60 S450 32 600 46 S750 74 900 60 S1050 32 1200 46 V100 H0 Z"/></svg><svg class="w3" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52 C150 44 150 68 300 60 S450 44 600 52 S750 68 900 60 S1050 44 1200 52 V100 H0 Z"/></svg></div></header>
+</div><div class="waves"><canvas id="waveCv" aria-hidden="true"></canvas></div></header>
 
 <main class="wrap">
 
@@ -94,15 +93,21 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
 .best b{color:var(--gold)}
 </style>
 <style>
-.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin-top:10px}
+.now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.nowbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.now .v small{font-size:12px!important}
+details.info{margin-top:8px}details.info>summary{list-style:none;cursor:pointer;font-size:13px;color:var(--mute);display:inline-block;padding:4px 0}details.info>summary::-webkit-details-marker{display:none}
+details.info[open]>summary{color:var(--ink)}details.info p{margin:4px 0 0}
+details.fold{border-top:1px solid var(--line)}details.fold:first-of-type{border-top:0}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 0;min-height:48px}details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .t{font-weight:600;width:92px;flex:none}details.fold>summary .s{flex:1;font-size:14px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+details.fold>summary .c{color:var(--mute);transition:transform .25s;flex:none}details.fold[open]>summary .c{transform:rotate(90deg)}
+details.fold .body{padding:0 0 16px}details.fold[open]>summary .s{opacity:0}
+.hmenu{position:relative}.hmenu .pop{position:absolute;right:0;top:52px;z-index:50;background:#13212c;border:1px solid var(--line);border-radius:16px;padding:6px;min-width:210px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.hmenu .pop[hidden]{display:none}.hmenu .row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;cursor:pointer}.hmenu .row:hover{background:var(--card2)}.hmenu .row .ib{height:38px;min-width:38px;font-size:17px}
 .now .v{font-family:Outfit,Inter,sans-serif;font-size:22px;font-weight:600;line-height:1.1}
 .now .l{font-size:12px;color:var(--mute)}
 </style>
-<section data-tab="today" class="card" id="nowCard">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 class="ch2">Right now at this spot</h2><span class="small mute" id="nowAge"></span></div>
-  <div id="nowSea" style="margin:4px 0 10px;font-size:15px"></div>
-  <div class="now" id="nowGrid"></div>
-</section>
 <section data-tab="today" class="card" id="vCard">
   <div class="verdict">
     <div style="display:flex;align-items:center;gap:16px">
@@ -114,8 +119,16 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
       <div><div class="vword" id="vWord">—</div><div class="score" id="vScore"></div></div></div>
     <div><div class="vday" id="vDay"></div><div class="vtime" id="vTime"></div><div class="small mute" id="vLimit"></div></div>
   </div>
-  <div class="small mute" id="vConf" style="margin-top:10px"></div>
+  <div class="warn" id="warnLine"></div>
+  <details class="info"><summary>ⓘ Why this score</summary><div class="small mute" id="vConf"></div><div class="tag small" id="tagLine" style="margin-top:6px"></div></details>
+  <div class="nowbox">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div class="small"><b>Right now</b> <span id="nowSea"></span></div><span class="small mute" id="nowAge"></span></div>
+    <div class="now" id="nowGrid"></div>
+  </div>
   <div class="best" id="vBest"></div>
+<div style="margin-top:14px">
+  <button class="btn" id="goBtn" style="display:block;width:100%;max-width:560px;margin:0 auto;border-radius:20px;padding:12px"><span style="font-family:Outfit,Inter,sans-serif;font-size:20px;display:block">I'm going</span><span style="font-weight:500;font-size:13px">adds the best window to your calendar, with a reminder to log the visibility</span></button>
+</div>
 </section>
 
 <style>
@@ -130,7 +143,7 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
 <nav data-tab="today fish hours" class="days" id="days" aria-label="Days"></nav>
 <section data-tab="today" class="card" id="bsCard">
   <h2 class="ch2">Best spot for this day</h2>
-  <div class="small mute" style="margin-top:2px">Pick what you want to do. The app compares all your spots for the day you choose above.</div>
+  
   <div id="bsMode" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px">
     <button class="btn ghost" data-bm="cray" style="padding:8px 4px;min-height:44px;font-size:13px"><span class="bm-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5c-1.9 0-2.8 2-2.8 4.6 0 2.2.8 4.3 2.8 5.4 2-1.1 2.8-3.2 2.8-5.4 0-2.6-.9-4.6-2.8-4.6z"/><path d="M10.5 18.6 9.5 21h5l-1-2.4"/><path d="M10.8 7.8C9.6 5 7.4 3.4 5 3"/><path d="M13.2 7.8C14.4 5 16.6 3.4 19 3"/><path d="M9.3 11 6.5 9.6V7.2"/><path d="M14.7 11l2.8-1.4V7.2"/><path d="M9.3 14H7"/><path d="M14.7 14H17"/></svg>Crays</span></button>
     <button class="btn ghost" data-bm="dive" style="padding:8px 4px;min-height:44px;font-size:13px"><span class="bm-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5A2.5 2.5 0 0 1 6 7h10a2.5 2.5 0 0 1 2.5 2.5v3A3.5 3.5 0 0 1 15 16h-1.5L11 14l-2.5 2H7a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M21 4v9.5a4.5 4.5 0 0 1-4.5 4.5"/></svg>Spear</span></button>
@@ -139,6 +152,36 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
   </div>
   <div id="bsOut" style="margin-top:6px"></div>
 </section>
+<section data-tab="today" class="card" id="detCard" style="padding-top:4px;padding-bottom:4px">
+<details class="fold" data-fold="sea"><summary><span class="t">Sea & swell</span><span class="s" id="sum_sea">…</span><span class="c">›</span></summary><div class="body">
+  <span hidden id="seaHead"></span>
+  <div id="seaDay" style="font-size:18px;margin:6px 0 10px"></div>
+  <div id="seaParts"></div>
+  <details class="info"><summary>ⓘ What the ratings mean</summary><p class="small mute">Pearler: under about 0.6 m at your spot and little wind. Good: up to about 1 m. Bumpy: up to 1.4 m or wind blowing in. Rough: bigger, with strong surge. Big and dangerous: over about 2 m at the spot. Swell out at sea is bigger than what reaches a sheltered spot; the app works out how much wraps in.</p></details>
+</div></details>
+<details class="fold" data-fold="vis"><summary><span class="t">Visibility</span><span class="s" id="sum_vis">…</span><span class="c">›</span></summary><div class="body">
+  <span hidden id="visHead"></span>
+  <div id="visDay" style="font-size:18px;margin:6px 0 10px"></div>
+  <div id="visParts"></div>
+  <div id="visWhy" class="small" style="margin-top:10px"></div>
+  <h3 style="margin:16px 0 6px;font-size:15px">Visibility this week</h3>
+  <div id="visWeek" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end"></div>
+  <details class="info"><summary>ⓘ How this is worked out</summary><p class="small mute" id="visNote"></p></details>
+</div></details>
+<details class="fold" data-fold="wind"><summary><span class="t">Wind</span><span class="s" id="sum_wind">…</span><span class="c">›</span></summary><div class="body">
+  <span hidden id="windHead"></span>
+  <div id="windDay" style="font-size:17px;margin:6px 0 8px"></div>
+  <div id="windParts"></div>
+  <details class="info"><summary>ⓘ Reading the arrows</summary><p class="small mute">The arrow shows where the wind blows to. "From the SE" means it comes from the south-east. Offshore (from the land) flattens the sea and cleans the water; onshore (from the sea) makes it choppy and dirty.</p></details>
+</div></details>
+<details class="fold" data-fold="moon"><summary><span class="t">Moon</span><span class="s" id="sum_moon">…</span><span class="c">›</span></summary><div class="body"><span hidden id="moonHead"></span>
+  <div id="moonBox" style="display:flex;gap:14px;align-items:center;margin-top:8px"></div>
+  <div id="moonWhat" class="small" style="margin-top:10px"></div>
+  <div id="moonWeek" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center"></div>
+</div></details>
+<details class="fold" data-fold="tide"><summary><span class="t">Tide, water & sun</span><span class="s" id="sum_tide">…</span><span class="c">›</span></summary><div class="body"><div class="grid" id="stats"></div></div></details>
+</section>
+
 <style>
 .sp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--line)}
 .sp:first-of-type{border-top:0}
@@ -178,39 +221,6 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
 .val small{font-size:14px;color:var(--mute);font-weight:500}
 .sub{font-size:13px;color:var(--mute)}
 </style>
-<div data-tab="today" style="margin-top:14px">
-  <button class="btn" id="goBtn" style="display:block;width:100%;max-width:560px;margin:0 auto;border-radius:20px;padding:12px"><span style="font-family:Outfit,Inter,sans-serif;font-size:20px;display:block">I'm going</span><span style="font-weight:500;font-size:13px">adds the best window to your calendar, with a reminder to log the visibility</span></button>
-</div>
-<section data-tab="today" class="card">
-  <div class="tag" id="tagLine"></div>
-  <div class="warn" id="warnLine"></div>
-</section>
-<section data-tab="today" class="card" id="seaCard">
-  <h2 class="ch2" id="seaHead">Sea and swell</h2>
-  <div id="seaDay" style="font-size:18px;margin:6px 0 10px"></div>
-  <div id="seaParts"></div>
-  <p class="small mute" style="margin-top:8px">Pearler: under about 0.6 m at your spot and little wind. Good: up to about 1 m. Bumpy: up to 1.4 m or wind blowing in. Rough: bigger, with strong surge. Big and dangerous: over about 2 m at the spot. Swell out at sea is bigger than what reaches a sheltered spot; the app works out how much wraps in.</p>
-</section>
-<section data-tab="today" class="card" id="visCard">
-  <h2 class="ch2" id="visHead">Visibility</h2>
-  <div id="visDay" style="font-size:18px;margin:6px 0 10px"></div>
-  <div id="visParts"></div>
-  <div id="visWhy" class="small" style="margin-top:10px"></div>
-  <h3 style="margin:16px 0 6px;font-size:15px">Visibility this week</h3>
-  <div id="visWeek" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end"></div>
-  <p class="small mute" style="margin-top:10px" id="visNote"></p>
-</section>
-<section data-tab="today" class="card" id="wmCard">
-  <h2 class="ch2" id="windHead">Wind</h2>
-  <div id="windDay" style="font-size:17px;margin:6px 0 8px"></div>
-  <div id="windParts"></div>
-  <p class="small mute" style="margin-top:8px">The arrow shows where the wind blows to. "From the SE" means it comes from the south-east. Offshore (from the land) flattens the sea and cleans the water; onshore (from the sea) makes it choppy and dirty.</p>
-  <h2 class="ch2" style="margin-top:18px" id="moonHead">Moon</h2>
-  <div id="moonBox" style="display:flex;gap:14px;align-items:center;margin-top:8px"></div>
-  <div id="moonWhat" class="small" style="margin-top:10px"></div>
-  <div id="moonWeek" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center"></div>
-</section>
-<section data-tab="today" class="card"><div class="grid" id="stats"></div></section>
 
 
 <style>
@@ -338,7 +348,7 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-28a</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-28b</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -885,7 +895,7 @@ function render(){
    $('visNote').textContent=`Metres you can see underwater, averaged over daylight. Murky: under 2 m. Fair: 2–4 m. Good: 4–7 m. Clean: 7 m or more. This is an estimate from swell, wind, rain and water temperature${n?`, tuned to this spot from ${n} logged dive${n>1?'s':''}`:''}. Log what you actually saw after a dive (More tab) to make it sharper.`}
   // verdict
   const b=best(dayKey,kind);const sc=b?b.avg:0;const v=verdict(sc,kind,dayKey);
-  $('vWord').textContent=v[0];$('vWord').style.color=v[1];setGauge(sc,v[1]);
+  $('vWord').textContent=v[0];$('vWord').style.color=v[1];setGauge(sc,v[1]);{const nh=data.H.reduce((a,h)=>Math.abs(h.t-data.now)<Math.abs(a.t-data.now)?h:a,data.H[0]);setWaveSea(nh.he,nh.swP??nh.sp)}
   document.querySelector('.hero').dataset.v=v[1]==='var(--go)'?'go':v[1]==='var(--gold)'?'mid':v[1]==='var(--bad)'?'no':'mid';
   const cf=data.conf[dayKey]||{lvl:'Low',why:''};
   $('vScore').innerHTML=`${esc(kind==='boat'?({GO:'Good day to launch',BORDERLINE:'Possible, but bumpy',"NO-GO":'Stay on land'}[v[0]]||''):VSUB[v[0]])}<br><span style="color:${cf.lvl==='High'?'var(--go)':cf.lvl==='Medium'?'var(--gold)':'var(--bad)'}">How sure: ${cf.lvl}</span>`;
@@ -938,6 +948,9 @@ function render(){
     ['Low tide ▼',nextLo.length?nextLo.join('<small> & </small>'):'–',kind==='cray'?'best time for crayfish':'water at its lowest, rocks and gullies exposed'],
     ['Sunrise – sunset',h.sun?`${hm(h.sun.rise)}<small> – </small>${hm(h.sun.set)}`:'–',moonName(h.t)]
   ];
+  {const t=x=>String(x).replace(/<small>[^<]*<\/small>/g,' ').replace(/<[^>]+>/g,'').trim();
+   $('sum_tide').textContent=`High ${t(st[6][1])} · low ${t(st[7][1])} · water ${t(st[4][1])} °C`}
+  st.splice(0,4);
   $('stats').innerHTML=st.map(x=>`<div><div class="lab">${x[0]}</div><div class="val num">${x[1]}</div><div class="sub">${esc(x[2])}</div></div>`).join('');
   // strip
   if(selHr==null||!hs.find(y=>y.hr===selHr))selHr=h.hr;
@@ -954,6 +967,7 @@ function render(){
    const cells=[[`${nh.he.toFixed(1)} m`,'Waves at your spot'],[`${Math.round(wnd)}<small style="font-size:13px"> (${Math.round(gst)})</small>`,`Wind km/h from the ${compass(wd??0)}, ${onN>.3?'onto shore':onN<-.3?'off shore':'along shore'}`],[`${nh.vis.toFixed(1)} m`,'See underwater (est.)'],[curN!=null?`${curN.toFixed(1)} m/s`:'–','Current'],[(cm.sea_surface_temperature??nh.sst)!=null?`${(cm.sea_surface_temperature??nh.sst).toFixed(1)}°`:'–','Water °C'],[tideN,'Tide']];
    cells.splice(1,0,[`${(nh.swH??nh.wave??0).toFixed(1)}<small style="font-size:13px"> m · ${Math.round(nh.swP??nh.per??0)} s</small>`,`Swell out at sea, from the ${compass(nh.swD??nh.wdir)}`]);
    {const r=SEA_R[seaRate(nh)];$('nowSea').innerHTML=`<span style="color:${r[1]};font-weight:700"><span class="dot" style="background:${r[1]}"></span>${r[0]}</span> <span class="mute">· ${r[3]}</span>`}
+   {const k=[cells[0],cells[2],cells[3],cells[6]];k[0]=[k[0][0],'Waves'];k[1]=[k[1][0],`Wind km/h, ${compass(wd??0)} ${onN>.3?'onshore':onN<-.3?'offshore':'cross'}`];k[2]=[k[2][0],'See (est.)'];k[3]=[k[3][0],'Tide'];cells.length=0;cells.push(...k)}
    $('nowGrid').innerHTML=cells.map(c=>`<div><div class="v">${c[0]}</div><div class="l">${esc(c[1])}</div></div>`).join('');
    $('nowAge').textContent=cw.time?`model time ${cw.time.slice(11)}`:'';}
   // recommended times: best non-overlapping windows over the week
@@ -1069,6 +1083,35 @@ function drawChart({c,i,hs,b,sh}){
   $('cv'+i).textContent=c.k.length>1?`${Math.round(ref[c.k[0][0]])} (${Math.round(ref[c.k[1][0]])})`:(k0==='fish'?Math.round(ref[k0]):k0==='sl'||k0==='cur'?(ref[k0]??0).toFixed(2):(ref[k0]??0).toFixed(1));
 }
 const ro=new ResizeObserver(drawAll);ro.observe(document.querySelector('main'));
+/* realistic sea: layered swells summed, sharp crests, depth layers, live swell size/period */
+const WAVE={he:1,per:11};
+function setWaveSea(he,per){if(he>0)WAVE.he=he;if(per>0)WAVE.per=per}
+(function(){const cv=$('waveCv');if(!cv)return;const cx=cv.getContext('2d'),hero=document.querySelector('.hero');
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let W=0,H=0,dpr=1,col='#2f7fa8',vis=true,last=0,t0=performance.now(),colAt=0;
+  const fit=()=>{dpr=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)};
+  // each layer: base height (from bottom), components [relative amp, wavelength px, speed factor, phase], alpha, blur
+  const L=[
+    {y:.62,a:.16,blur:1.2,c:[[1,420,.55,0],[.55,230,.8,1.7],[.3,120,1.1,4.1]]},
+    {y:.48,a:.26,blur:.4,c:[[1,520,.75,2.2],[.6,260,1,.4],[.28,140,1.35,3.3]]},
+    {y:.30,a:1,blur:0,ink:true,c:[[1,640,1,1.1],[.5,300,1.25,2.9],[.22,160,1.6,.6]]}];
+  const sharp=v=>2*Math.pow((v+1)/2,1.6)-1; // narrow crests, wide troughs
+  function draw(now){const t=(now-t0)/1000;cx.clearRect(0,0,W,H);
+    if(now-colAt>1000){col=getComputedStyle(hero).getPropertyValue('--wv').trim()||col;colAt=now}
+    const amp=Math.max(.55,Math.min(1.7,.55+WAVE.he*.45)),per=Math.max(6,Math.min(18,WAVE.per)),lenK=.7+per/18,spd=.9*(10/per)+.35;
+    L.forEach((ly,li)=>{const A=(H*.11)*amp*(li===2?1:li===1?.8:.6),base=H*(1-ly.y);cx.beginPath();cx.moveTo(0,H);
+      const pts=[];for(let x=0;x<=W+6;x+=6){let y=0;ly.c.forEach(([ra,wl,sf,ph])=>{const k=2*Math.PI/(wl*lenK);y+=ra*sharp(Math.sin(k*x-t*sf*spd*1.1+ph))});
+        // slow rise and fall of each set
+        y*=.85+.15*Math.sin(t*.25*spd+li*1.3);const py=base-y*A;pts.push(py);cx.lineTo(x,py)}
+      cx.lineTo(W,H);cx.closePath();cx.filter=ly.blur?`blur(${ly.blur}px)`:'none';
+      if(ly.ink){cx.globalAlpha=1;cx.fillStyle='#0c1a25'}else{cx.globalAlpha=ly.a;cx.fillStyle=col}cx.fill();cx.filter='none';
+      if(ly.ink){cx.beginPath();pts.forEach((py,i)=>i?cx.lineTo(i*6,py):cx.moveTo(0,py));cx.globalAlpha=1;cx.strokeStyle='rgba(190,225,245,.10)';cx.lineWidth=1;cx.stroke()}
+      if(li===1){// faint light on mid crests
+        cx.beginPath();pts.forEach((py,i)=>i?cx.lineTo(i*6,py):cx.moveTo(0,py));cx.globalAlpha=.18;cx.strokeStyle=col;cx.lineWidth=1.2;cx.stroke()}
+      cx.globalAlpha=1})}
+  function loop(now){if(vis&&!document.hidden&&now-last>33){draw(now);last=now}requestAnimationFrame(loop)}
+  fit();addEventListener('resize',fit);
+  if('IntersectionObserver'in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(cv);
+  if(still){draw(performance.now());addEventListener('resize',()=>draw(performance.now()))}else requestAnimationFrame(loop)})();
 function setGauge(sc,col){const a=$('gArc');if(!a)return;const t=$('gTicks');
   if(t&&!t.childNodes.length){let h='';for(let i=0;i<=40;i++){const ang=(135+i*270/40)*Math.PI/180,big=i%10===0,r1=56,r2=big?50:53;h+=`<line x1="${60+r1*Math.cos(ang)}" y1="${60+r1*Math.sin(ang)}" x2="${60+r2*Math.cos(ang)}" y2="${60+r2*Math.sin(ang)}" stroke="rgba(160,195,220,${big?.45:.2})" stroke-width="${big?1.4:1}"/>`}t.innerHTML=h}
   const L=207.3*Math.max(0,Math.min(100,sc||0))/100;a.style.stroke=col;a.style.color=col;requestAnimationFrame(()=>{a.style.strokeDasharray=`${L.toFixed(1)} 276.5`});$('gNum').textContent=sc==null?'–':Math.round(sc)}
@@ -1211,13 +1254,19 @@ async function renderBest(){
   const top=res[0],tv=vw(top.b.avg);
   const line=x=>{const h=x.b.mid;const r=SEA_R[seaRate(h)];return `${r[0].toLowerCase()} sea, ${h.he.toFixed(1)} m waves · wind ${Math.round(h.wind)} km/h ${h.on>.3?'onshore':h.on<-.3?'offshore':'cross-shore'}`+(kind==='dive'||kind==='cray'?` · see ~${h.vis.toFixed(1)} m`:'')+(kind==='fish'&&h.fishWho?` · best bet ${h.fishWho}`:'')};
   const head=top.b.avg<40?`<p class="small" style="margin:8px 0 4px">No spot looks good for ${NAME[kind]} on ${esc(dayLabel(day))}. The least bad is below.</p>`:`<p class="small" style="margin:8px 0 4px">Best for ${NAME[kind]} on ${esc(dayLabel(day))}:</p>`;
-  $('bsOut').innerHTML=head+res.slice(0,6).map((x,i)=>{const v=vw(x.b.avg);
-    return `<div style="display:flex;gap:8px;align-items:stretch;padding:10px 0;border-top:${i?'1px solid var(--line)':'0'}"><button data-bsopen="${esc(x.sp0.id)}" style="all:unset;cursor:pointer;flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:${i?15:17}px">${(i+1)+'. '}${esc(x.sp0.name)}</b><span style="color:${v[1]};font-weight:700;white-space:nowrap">${v[0]} ${x.b.avg}</span></div><div class="small" style="color:var(--ink)">Best ${hm(x.b.s.t)}–${hm(x.b.e.t+3600e3)}${x.conf?` · how sure: ${x.conf.lvl}`:''}</div><div class="small mute">${line(x)}</div></button><a href="${mapsUrl(x.sp0,true)}" aria-label="Directions" style="display:flex;align-items:center;justify-content:center;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-decoration:none;font-size:20px;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></a></div>`}).join('')
-    +(skip.length?`<p class="small mute" style="margin-top:6px">Left out: ${esc(skip.join(', '))}.</p>`:'')+`<p class="small mute" style="margin-top:6px">Tap a spot to open its full forecast. Uses each spot's best-match forecast; always look at the water yourself.</p>`}
+  const rowsH=res.slice(0,6).map((x,i)=>{const v=vw(x.b.avg);
+    return `<div style="display:flex;gap:8px;align-items:stretch;padding:10px 0;border-top:${i?'1px solid var(--line)':'0'}"><button data-bsopen="${esc(x.sp0.id)}" style="all:unset;cursor:pointer;flex:1"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:${i?15:17}px">${(i+1)+'. '}${esc(x.sp0.name)}</b><span style="color:${v[1]};font-weight:700;white-space:nowrap">${v[0]} ${x.b.avg}</span></div><div class="small" style="color:var(--ink)">Best ${hm(x.b.s.t)}–${hm(x.b.e.t+3600e3)}${x.conf?` · how sure: ${x.conf.lvl}`:''}</div><div class="small mute">${line(x)}</div></button><a href="${mapsUrl(x.sp0,true)}" aria-label="Directions" style="display:flex;align-items:center;justify-content:center;min-width:44px;border:1px solid var(--line);border-radius:12px;background:var(--card2);text-decoration:none;font-size:20px;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></a></div>`})
+    ;
+  $('bsOut').innerHTML=head+rowsH[0]+(rowsH.length>1?`<details class="info"><summary>Other spots (${rowsH.length-1}) ›</summary>${rowsH.slice(1).join('')}</details>`:'')
+    +`<details class="info"><summary>ⓘ How this works</summary><p class="small mute">Compares all your saved spots for the activity and the day you pick above. Tap a spot to open its full forecast.${skip.length?` Left out: ${esc(skip.join(', '))}.`:''} Always look at the water yourself.</p></details>`}
 $('bsMode').addEventListener('click',e=>{const b=e.target.closest('[data-bm]');if(!b)return;bsMode=b.dataset.bm;store.set('bsMode',bsMode);renderBest()});
 $('bsOut').addEventListener('click',e=>{const b=e.target.closest('[data-bsopen]');if(!b)return;const want=dayKey,m=bsMode||mode;sel=b.dataset.bsopen;store.set('sel',sel);mode=m;store.set('mode',mode);data=null;dayKey=want;
   render();load(true).then(()=>{if(data&&data.days.includes(want)){dayKey=want;render()}});window.scrollTo({top:0,behavior:'smooth'})});
-{const r0=render;render=function(){r0.apply(this,arguments);try{if(data&&!data.error)renderBest()}catch(e){}}}
+{const r0=render;render=function(){r0.apply(this,arguments);try{if(data&&!data.error)renderBest()}catch(e){}try{foldSums()}catch(e){}}}
+function foldSums(){const cp=(k,id)=>{const e=$(id),o=$('sum_'+k);if(e&&o)o.innerHTML=e.innerHTML||'–'};cp('sea','seaDay');cp('vis','visDay');cp('wind','windDay');
+  const mb=$('moonBox');if(mb){const b=mb.querySelector('b');const tx=mb.textContent;$('sum_moon').textContent=b?[b.textContent,(tx.match(/\d+% lit/)||[''])[0],(tx.match(/Moonrise \d\d:\d\d/)||[''])[0].replace('Moonrise','rises')].filter(Boolean).join(' · '):'–'}}
+{const open=store.get('folds',[]);document.querySelectorAll('details.fold').forEach(d=>{if(open.includes(d.dataset.fold))d.open=true;
+  d.addEventListener('toggle',()=>{const o=[...document.querySelectorAll('details.fold')].filter(x=>x.open).map(x=>x.dataset.fold);store.set('folds',o)})})}
 /* ---------- tabs ---------- */
 let curTab=store.get('tab','today');
 function setTab(t,noScroll){curTab=t;store.set('tab',t);
@@ -1239,6 +1288,8 @@ $('recList').addEventListener('click',e=>{const b=e.target.closest('[data-d]');i
 $('strip').addEventListener('click',e=>{const i=e.target.closest('i');if(!i)return;selHr=+i.dataset.h;render()});
 $('moreBtn').onclick=()=>{const c=$('charts2');c.hidden=!c.hidden;$('moreBtn').textContent=c.hidden?'More: current, water temperature and tide':'Hide current, water temperature and tide';drawAll()};
 $('whyBtn').onclick=()=>{whyOpen=!whyOpen;render()};
+$('hdrMore').onclick=e=>{e.stopPropagation();const p=$('morePop');p.hidden=!p.hidden;$('hdrMore').setAttribute('aria-expanded',String(!p.hidden))};
+document.addEventListener('click',e=>{const p=$('morePop');if(!p||p.hidden)return;const r=e.target.closest('.row');if(r&&!e.target.closest('button'))$(r.dataset.for).click();if(!e.target.closest('#morePop')||e.target.closest('.row'))p.hidden=true});
 $('starBtn').onclick=()=>{const s=spot();s.fav=!s.fav;store.set('spots',spots);render()};
 $('alertBtn').onclick=()=>{store.set('alert.'+sel,!store.get('alert.'+sel,false));render()};
 $('shareBtn').onclick=async()=>{if(!data)return;const b=best(dayKey,mode);const v=verdict(b?b.avg:0,mode,dayKey);
@@ -1432,7 +1483,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-28a';
+const APP_VERSION='2026-12-28b';
 /* ---------- watch: copy spots for the Termux watch script ---------- */
 try{const wb=document.getElementById('watchSpotsBtn');if(wb)wb.onclick=async()=>{
   const out=spots.map(x=>({name:x.name,lat:+x.lat,lon:+x.lon,face:x.face||'W',bottom:x.bottom||'mix',base:x.base||8,...(x.extra?{extra:x.extra}:{}),...(x.tideOff?{tideOff:x.tideOff}:{})}));
