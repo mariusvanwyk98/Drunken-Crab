@@ -1133,7 +1133,7 @@ function seaModel(h,sp0){const face=DIRDEG[sp0.face]??180,g=9.81,toRel=b=>(((b-f
     Hz:Math.min(1,rn*.9+(cl>.85?.25:0)),Hs:He,Ws:Hww}}
 /* real sea footage, picked to match the forecast (clips from Pexels, free to use) */
 const SEA_CLIPS={calm:'calm sea',rough:'white water on rocks',big:'big surf',sunset:'sunset sea'};
-function pickClip(h){const r=seaRate(h),su=h.sun;let k=r<=1?'calm':r<=3?'rough':'big';
+function pickClip(h){const r=seaRate(h),su=h.sun;let k=r<=1?'calm':r<=3?'rough':'big';if(k==='calm'&&(h.wind||0)>35)k='rough';
   const near=su&&(Math.abs(h.t-su.set)<75*6e4||Math.abs(h.t-su.rise)<60*6e4);
   if(near&&r<=2&&(h.cloud==null||h.cloud<70))k='sunset';
   const night=su&&(h.t<su.rise-30*6e4||h.t>su.set+30*6e4),grey=(h.cloud??0)>75||(h.rain||0)>.3;
