@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c2c">
 <title>Drunken Crab</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="app-version" content="2026-12-28g">
+<meta name="app-version" content="2026-12-28h">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -44,6 +44,11 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
 .hero.gl #oceanCv{display:block}.hero.gl .waves{display:none}.hero.gl{background:#0b1720}
 .scrim{display:none;position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,12,18,.62) 0%,rgba(6,12,18,.30) 30%,rgba(6,12,18,.06) 55%,rgba(6,12,18,.18) 85%,rgba(11,23,32,0) 100%)}
 .hero.gl .scrim{display:block}
+#seaVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:0;transition:opacity 1.2s,filter 1.2s;display:none;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.hero.vid #seaVid{display:block}.hero.vid #seaVid.on{opacity:1}.hero.vid #oceanCv,.hero.vid .waves{display:none}
+.hero.vid .scrim{display:block;background:linear-gradient(180deg,rgba(5,11,17,.70) 0%,rgba(5,11,17,.42) 35%,rgba(5,11,17,.38) 70%,rgba(11,23,32,.55) 92%,rgba(11,23,32,0) 100%)}
+.hero.vid #oceanCap{display:block}.hero.vid #spotMeta{color:#d5e0e6!important;text-shadow:0 1px 6px rgba(0,0,0,.8)}.hero.vid h1{text-shadow:0 2px 16px rgba(0,0,0,.55)}
+.hero.vid .seg,.hero.vid #live{background:rgba(6,13,19,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #oceanCap{display:none;margin-top:12px;color:#c3d0d8;text-shadow:0 1px 6px rgba(0,0,0,.8);font-size:12px}.hero.gl #oceanCap{display:block}
 .hero.gl #spotMeta{color:#c9d6de!important;text-shadow:0 1px 6px rgba(0,0,0,.7)}.hero.gl h1{text-shadow:0 2px 14px rgba(0,0,0,.45)}
 .hero .in{max-width:560px;margin:0 auto}
@@ -83,7 +88,7 @@ body{background:linear-gradient(180deg,#0c1a25 0,#09141d 900px,#060d14 2200px,#0
     <button id="mFish">Rod</button>
     <button id="mBoat">Boat</button>
   </div>
-<div id="oceanCap" class="small"></div></div><canvas id="oceanCv" aria-hidden="true"></canvas><div class="scrim"></div><div class="waves"><canvas id="waveCv" aria-hidden="true"></canvas></div></header>
+<div id="oceanCap" class="small"></div></div><video id="seaVid" muted playsinline loop preload="none" aria-hidden="true"></video><canvas id="oceanCv" aria-hidden="true"></canvas><div class="scrim"></div><div class="waves"><canvas id="waveCv" aria-hidden="true"></canvas></div></header>
 
 <main class="wrap">
 
@@ -354,7 +359,7 @@ details.fold .body{padding:0 0 16px}details.fold[open]>summary .s{opacity:0}
 <p class="foot" id="gridNote" data-tab="today" style="color:var(--ink)"></p>
 <p class="foot" id="foot" data-tab="more"></p>
 <p data-tab="more" style="text-align:center;margin-top:24px"><img src="logo-full.png" alt="Drunken Crab: Marine, Diving, Fishing" width="180" height="180" style="border-radius:20px"></p>
-<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-28g</p>
+<p class="foot" data-tab="more" style="text-align:center">Drunken Crab version 2026-12-28h</p>
 <button data-tab="today" class="btn ghost" id="refBtn" style="width:100%;margin-top:6px">Refresh forecast</button>
 
 </main>
@@ -1126,10 +1131,27 @@ function seaModel(h,sp0){const face=DIRDEG[sp0.face]??180,g=9.81,toRel=b=>(((b-f
   return{w:W,cd,sn,Cl:cl,Rn:rn,Nt:nt,Mo:(typeof moonLit==='function'?moonLit(h.t):50)/100,
     Wf:Math.max(0,Math.min(1,(w-18)/22)),Rg:Math.max(0,Math.min(1,w/40)),Vz:Math.max(0,Math.min(1,((h.vis??6)-1.5)/8)),
     Hz:Math.min(1,rn*.9+(cl>.85?.25:0)),Hs:He,Ws:Hww}}
-function setOceanFromHour(h,sp0,isNow){if(!h)return;WAVE.c=seaModel(h,sp0);setWaveSea(h.he,h.swP??h.sp);
+/* real sea footage, picked to match the forecast (clips from Pexels, free to use) */
+const SEA_CLIPS={calm:'calm sea',rough:'white water on rocks',big:'big surf',sunset:'sunset sea'};
+function pickClip(h){const r=seaRate(h),su=h.sun;let k=r<=1?'calm':r<=3?'rough':'big';
+  const near=su&&(Math.abs(h.t-su.set)<75*6e4||Math.abs(h.t-su.rise)<60*6e4);
+  if(near&&r<=2&&(h.cloud==null||h.cloud<70))k='sunset';
+  const night=su&&(h.t<su.rise-30*6e4||h.t>su.set+30*6e4),grey=(h.cloud??0)>75||(h.rain||0)>.3;
+  const f=[night?'brightness(.32) saturate(.5)':'brightness(.82)',grey&&!night?'saturate(.45) contrast(.92)':''].join(' ');
+  return{k,f,night,grey}}
+function setSeaVideo(h){const v=$('seaVid'),hero=document.querySelector('.hero');if(!v||!h)return null;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches,save=navigator.connection&&navigator.connection.saveData;
+  const c=pickClip(h),shape=hero.clientHeight>hero.clientWidth*.8?'tall':'wide',src=`sea/sea-${c.k}-${shape}.mp4`;
+  v.style.filter=c.f;
+  if(v.dataset.src!==src){v.dataset.src=src;v.classList.remove('on');v.poster=`sea/sea-${c.k}-${shape}.jpg`;
+    if(still||save){v.removeAttribute('src');v.load();v.classList.add('on')}
+    else{v.src=src;v.load();const go=()=>{v.classList.add('on')};v.addEventListener('playing',go,{once:true});v.play().catch(()=>{v.classList.add('on')})}
+    v.onerror=()=>{hero.classList.remove('vid')}}
+  hero.classList.add('vid');return c}
+function setOceanFromHour(h,sp0,isNow){if(!h)return;WAVE.c=seaModel(h,sp0);setWaveSea(h.he,h.swP??h.sp);let clip=null;try{clip=setSeaVideo(h)}catch(e){console.warn(e)}
   const cap=$('oceanCap');if(cap){const c=WAVE.c,sky=c.Rn>.3?'rain':c.Nt>.5?'night':c.Cl>.75?'overcast':c.Cl>.4?'partly cloudy':'clear';
     const water=(h.vis??6)<3?'murky water':(h.vis??6)<6?'fair water':'clean water';
-    cap.textContent=`Sea shown: ${isNow?'right now':esc(dayLabel(h.day))+' '+hm(h.t)} · ${h.he.toFixed(1)} m waves, ${Math.round(h.swP??h.sp)} s swell from the ${compass(h.swD??h.wdir)} · wind ${Math.round(h.wind)} km/h ${compass(h.windDir)} · ${sky} · ${water}`}}
+    cap.textContent=`Sea shown: ${isNow?'right now':esc(dayLabel(h.day))+' '+hm(h.t)} · ${h.he.toFixed(1)} m waves, ${Math.round(h.swP??h.sp)} s swell from the ${compass(h.swD??h.wdir)} · wind ${Math.round(h.wind)} km/h ${compass(h.windDir)} · ${sky} · ${water}${clip?` · video: ${SEA_CLIPS[clip.k]}${clip.night?', darkened for night':clip.grey?', dulled for cloud':''}`:''}`}}
 (function(){const cv=$('waveCv');if(!cv)return;const cx=cv.getContext('2d'),hero=document.querySelector('.hero');
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let W=0,H=0,dpr=1,col='#2f7fa8',vis=true,last=0,t0=performance.now(),colAt=0;
   const fit=()=>{dpr=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)};
@@ -1231,7 +1253,7 @@ function setOceanFromHour(h,sp0,isNow){if(!h)return;WAVE.c=seaModel(h,sp0);setWa
     ['Cl','Rn','Nt','Mo','Wf','Rg','Vz','Hz','Hs','Ws'].forEach(k=>gl.uniform1f(u[k],c[k]));
     gl.uniform3f(u.SN,c.sn[0],c.sn[1],c.sn[2]);gl.uniform4fv(u.W,c.w);
     gl.drawArrays(gl.TRIANGLES,0,3)}
-  function loop(now){if(vis&&!document.hidden&&now-last>33){draw(now);last=now}requestAnimationFrame(loop)}
+  function loop(now){if(vis&&!document.hidden&&!hero.classList.contains('vid')&&now-last>33){draw(now);last=now}requestAnimationFrame(loop)}
   fit();addEventListener('resize',()=>{fit();if(still)draw(performance.now())});
   if('IntersectionObserver'in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(cv);
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();hero.classList.remove('gl')});
@@ -1608,7 +1630,7 @@ function addPopular(i){const p=POPULAR[i];if(spots.some(x=>x.name===p.name)){sel
 function openPopular(){const g={};POPULAR.forEach((p,i)=>(g[p.area]=g[p.area]||[]).push([p,i]));
   $('popList').innerHTML=Object.entries(g).map(([a,ps])=>`<h3 style="margin:16px 0 4px;font-size:15px;color:var(--gold)">${a}</h3>`+ps.map(([p,i])=>`<button class="res-btn" data-i="${i}"><b>${esc(p.name)}</b>${spots.some(x=>x.name===p.name)?' <span class="mute small">· saved</span>':''}<br><span class="small mute">${p.type==='dive'?'Dive spot':'Fishing spot'} · recommended by ${esc(p.src)}${p.mpa||p.warn?` · <span style="color:var(--bad)">${esc(p.mpa||p.warn)}</span>`:''}</span></button>`).join('')).join('');
   $('popDlg').classList.add('open')}
-const APP_VERSION='2026-12-28g';
+const APP_VERSION='2026-12-28h';
 /* ---------- watch: copy spots for the Termux watch script ---------- */
 try{const wb=document.getElementById('watchSpotsBtn');if(wb)wb.onclick=async()=>{
   const out=spots.map(x=>({name:x.name,lat:+x.lat,lon:+x.lon,face:x.face||'W',bottom:x.bottom||'mix',base:x.base||8,...(x.extra?{extra:x.extra}:{}),...(x.tideOff?{tideOff:x.tideOff}:{})}));
